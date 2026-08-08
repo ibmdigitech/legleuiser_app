@@ -15,7 +15,6 @@ import {
   ShieldCheck,
   Wrench,
   ChevronDown,
-  X,
 } from 'lucide-react';
 
 const mockEngineers: User[] = [
@@ -117,7 +116,7 @@ const statusBadge = (status: string) => {
 };
 
 export const EngineersView: React.FC = () => {
-  const { setNotification, companies, parks } = useApp();
+  const { setNotification, companies } = useApp();
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');

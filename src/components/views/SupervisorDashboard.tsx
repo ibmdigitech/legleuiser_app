@@ -19,10 +19,10 @@ export const SupervisorDashboard: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<'inspections' | 'findings' | 'workorders'>('inspections');
 
-  const pendingFindings = findings.filter(f => f.status === 'open' || f.status === 'assigned');
-  const inProgressFindings = findings.filter(f => f.status === 'in_progress');
+  const _pendingFindings = findings.filter(f => f.status === 'open' || f.status === 'assigned');
+  const _inProgressFindings = findings.filter(f => f.status === 'in_progress');
   const openWorkOrders = workOrders.filter(w => w.status === 'open' || w.status === 'assigned');
-  const inProgressWorkOrders = workOrders.filter(w => w.status === 'in_progress');
+  const _inProgressWorkOrders = workOrders.filter(w => w.status === 'in_progress');
 
   const handleApprove = (id: string, label: string) => {
     setNotification(`${label} approved successfully.`);
@@ -83,7 +83,7 @@ export const SupervisorDashboard: React.FC = () => {
 
         <div className="flex items-center gap-3">
           <div className="bg-amber-500/10 border border-amber-500/20 px-3 py-2 rounded-xl text-xs text-amber-300 font-bold flex items-center gap-2">
-            <ClipboardList className="w-4 h-4 text-amber-400" /> {pendingFindings.length} Pending Review
+             <ClipboardList className="w-4 h-4 text-amber-400" /> {_pendingFindings.length} Pending Review
           </div>
           <div className="bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 rounded-xl text-xs text-emerald-300 font-bold flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-400" /> {openWorkOrders.length} Open WO
@@ -116,12 +116,12 @@ export const SupervisorDashboard: React.FC = () => {
       {activeTab === 'inspections' && (
         <div className="space-y-4">
           <h3 className="text-base font-extrabold text-white flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-400" /> Pending Findings Review ({pendingFindings.length})
+            <AlertTriangle className="w-4 h-4 text-amber-400" /> Pending Findings Review ({_pendingFindings.length})
           </h3>
 
-          {pendingFindings.length > 0 ? (
+          {_pendingFindings.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {pendingFindings.map(finding => (
+              {_pendingFindings.map(finding => (
                 <div
                   key={finding.id}
                   className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-4 hover:border-indigo-500/40 transition"

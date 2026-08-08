@@ -5,8 +5,6 @@ import {
   FerrisWheel,
   ClipboardList,
   AlertTriangle,
-  CheckCircle2,
-  Users,
   Wrench,
   CalendarX,
   TrendingUp,
@@ -48,7 +46,7 @@ export const AdminDashboard: React.FC = () => {
   const openWorkOrders = workOrders.filter(w => w.status === 'open' || w.status === 'assigned' || w.status === 'in_progress').length;
   const overdueMaintenance = maintenanceRecords.filter(m => m.status === 'overdue').length;
 
-  const filteredRides = rides.filter(r =>
+  const _filteredRides = rides.filter(r =>
     r.name.toLowerCase().includes(searchRide.toLowerCase()) ||
     r.category.toLowerCase().includes(searchRide.toLowerCase())
   );

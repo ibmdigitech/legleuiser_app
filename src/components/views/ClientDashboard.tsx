@@ -4,7 +4,6 @@ import { mockReports, mockFindings, mockWorkOrders } from '../../data/mockData';
 import {
   Award,
   ShieldCheck,
-  FileText,
   Download,
   CheckCircle2,
   AlertCircle,

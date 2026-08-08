@@ -1,47 +1,56 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { WorkOrder, WorkOrderStatus, RiskLevel } from '../../types';
 import {
   Plus,
   XCircle,
   CheckCircle2,
-  Clock,
-  AlertTriangle,
   Wrench,
-  User,
+  User as UserIcon,
   Calendar,
   MapPin,
   ClipboardList,
   ArrowRight,
   Timer,
   Package,
-  ChevronDown,
   Search,
-  SlidersHorizontal,
-  MoreHorizontal,
   Eye,
-  Filter,
-  SortDesc,
-  Users,
+  X,
+  ShieldCheck,
 } from 'lucide-react';
 
-const STATUS_CYCLE: WorkOrderStatus[] = ['open', 'assigned', 'in_progress', 'waiting_parts', 'completed'];
+const _STATUS_CYCLE: WorkOrderStatus[] = ['open', 'assigned', 'in_progress', 'waiting_parts', 'verification', 'completed', 'closed'];
+
+const STATUS_TRANSITIONS: Record<WorkOrderStatus, WorkOrderStatus[]> = {
+  open: ['assigned'],
+  assigned: ['in_progress', 'open'],
+  in_progress: ['waiting_parts', 'verification', 'completed'],
+  waiting_parts: ['in_progress'],
+  verification: ['completed', 'in_progress'],
+  completed: ['closed'],
+  closed: [],
+  cancelled: [],
+};
 
 const STATUS_LABELS: Record<WorkOrderStatus, string> = {
   open: 'Open',
   assigned: 'Assigned',
   in_progress: 'In Progress',
   waiting_parts: 'Waiting Parts',
+  verification: 'Verification',
   completed: 'Completed',
+  closed: 'Closed',
   cancelled: 'Cancelled',
 };
 
 const STATUS_ICONS: Record<WorkOrderStatus, React.ReactNode> = {
   open: <ClipboardList className="w-4 h-4" />,
-  assigned: <User className="w-4 h-4" />,
+  assigned: <UserIcon className="w-4 h-4" />,
   in_progress: <Wrench className="w-4 h-4" />,
   waiting_parts: <Package className="w-4 h-4" />,
+  verification: <ShieldCheck className="w-4 h-4" />,
   completed: <CheckCircle2 className="w-4 h-4" />,
+  closed: <CheckCircle2 className="w-4 h-4" />,
   cancelled: <XCircle className="w-4 h-4" />,
 };
 
@@ -50,7 +59,9 @@ const STATUS_ACCENT_COLORS: Record<WorkOrderStatus, string> = {
   assigned: '#818CF8',
   in_progress: '#2DD4BF',
   waiting_parts: '#FBBF24',
+  verification: '#F472B6',
   completed: '#34D399',
+  closed: '#64748B',
   cancelled: '#94A3B8',
 };
 
@@ -59,8 +70,10 @@ const STATUS_BADGE_COLORS: Record<WorkOrderStatus, { bg: string; text: string; b
   assigned: { bg: 'bg-indigo-50', text: 'text-indigo-700', border: 'border-indigo-200' },
   in_progress: { bg: 'bg-teal-50', text: 'text-teal-700', border: 'border-teal-200' },
   waiting_parts: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200' },
+  verification: { bg: 'bg-pink-50', text: 'text-pink-700', border: 'border-pink-200' },
   completed: { bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200' },
-  cancelled: { bg: 'bg-slate-100', text: 'text-slate-600', border: 'border-slate-200' },
+  closed: { bg: 'bg-slate-100', text: 'text-slate-600', border: 'border-slate-200' },
+  cancelled: { bg: 'bg-slate-100', text: 'text-slate-500', border: 'border-slate-200' },
 };
 
 const PRIORITY_COLORS: Record<RiskLevel, { left: string; badge: string }> = {
@@ -72,11 +85,8 @@ const PRIORITY_COLORS: Record<RiskLevel, { left: string; badge: string }> = {
 };
 
 const getNextStatus = (current: WorkOrderStatus): WorkOrderStatus | null => {
-  const idx = STATUS_CYCLE.indexOf(current);
-  if (idx >= 0 && idx < STATUS_CYCLE.length - 1) {
-    return STATUS_CYCLE[idx + 1];
-  }
-  return null;
+  const allowed = STATUS_TRANSITIONS[current] || [];
+  return allowed.length > 0 ? allowed[0] : null;
 };
 
 const formatDate = (dateStr: string) => {
@@ -93,16 +103,44 @@ const isToday = (dueDate: string) => {
   return dueDate === new Date().toISOString().slice(0, 10);
 };
 
+const generateJobId = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const random = Math.floor(1000 + Math.random() * 9000);
+  return `JOB-${year}-${random}`;
+};
+
 export const WorkOrdersView: React.FC = () => {
-  const { workOrders, parks, updateWorkOrder, setNotification, selectedPark, showCreateWorkOrderModal, setShowCreateWorkOrderModal } = useApp();
+  const { workOrders, parks, rides, updateWorkOrder, setNotification, selectedPark, showCreateWorkOrderModal, setShowCreateWorkOrderModal, addWorkOrder, addAuditLog, engineers } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [parkFilter, setParkFilter] = useState<string>('all');
+  const [engineerFilter, setEngineerFilter] = useState<string>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const columnRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  const [form, setForm] = useState({
+    parkId: '',
+    rideId: '',
+    workType: 'inspection',
+    priority: 'medium' as RiskLevel,
+    description: '',
+    finding: '',
+    correctiveAction: '',
+    assignedToId: '',
+    supervisorId: '',
+    dueDate: '',
+    estimatedHours: '',
+    partsRequired: '',
+    notes: '',
+    safetyCritical: false,
+    rideShutdownRequired: false,
+  });
+
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
   const filteredWorkOrders = useMemo(() => {
     return workOrders.filter(wo => {
@@ -114,16 +152,19 @@ export const WorkOrdersView: React.FC = () => {
       const matchesPriority = priorityFilter === 'all' || wo.priority === priorityFilter;
       const matchesStatus = statusFilter === 'all' || wo.status === statusFilter;
       const matchesPark = parkFilter === 'all' || wo.parkId === parkFilter;
-      return matchesSearch && matchesPriority && matchesStatus && matchesPark;
+      const matchesEngineer = engineerFilter === 'all' || wo.assignedToId === engineerFilter || (engineerFilter === 'unassigned' && !wo.assignedToId);
+      return matchesSearch && matchesPriority && matchesStatus && matchesPark && matchesEngineer;
     });
-  }, [workOrders, searchQuery, priorityFilter, statusFilter, parkFilter]);
+  }, [workOrders, searchQuery, priorityFilter, statusFilter, parkFilter, engineerFilter]);
 
   const columns: { status: WorkOrderStatus; label: string }[] = [
     { status: 'open', label: 'Open' },
     { status: 'assigned', label: 'Assigned' },
     { status: 'in_progress', label: 'In Progress' },
     { status: 'waiting_parts', label: 'Waiting Parts' },
+    { status: 'verification', label: 'Verification' },
     { status: 'completed', label: 'Completed' },
+    { status: 'closed', label: 'Closed' },
   ];
 
   const scrollToColumn = (status: WorkOrderStatus) => {
@@ -136,12 +177,95 @@ export const WorkOrdersView: React.FC = () => {
     board.scrollTo({ left: scrollLeft, behavior: 'smooth' });
   };
 
+  const validateForm = (): boolean => {
+    const errors: Record<string, string> = {};
+    if (!form.parkId) errors.parkId = 'Park is required';
+    if (!form.rideId) errors.rideId = 'Ride is required';
+    if (!form.description.trim()) errors.description = 'Description is required';
+    if (!form.dueDate) errors.dueDate = 'Due date is required';
+    if (!form.assignedToId) errors.assignedToId = 'Assigned engineer is required';
+    if (form.estimatedHours && isNaN(Number(form.estimatedHours))) errors.estimatedHours = 'Must be a number';
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleCreateWorkOrder = () => {
+    if (!validateForm()) return;
+
+    const park = parks.find(p => p.id === form.parkId);
+    const ride = rides.find(r => r.id === form.rideId);
+    const engineer = engineers.find(e => e.id === form.assignedToId);
+
+    if (!park || !ride || !engineer) {
+      setNotification('Invalid park, ride, or engineer selection.');
+      return;
+    }
+
+    const newWorkOrder: WorkOrder = {
+      id: `wo-${Date.now()}`,
+      jobId: generateJobId(),
+      companyId: park.companyId,
+      parkId: park.id,
+      parkName: park.name,
+      rideId: ride.id,
+      rideName: ride.name,
+      description: form.description,
+      priority: form.priority,
+      status: 'open',
+      assignedToId: engineer.id,
+      assignedToName: engineer.name,
+      engineerId: engineer.id,
+      engineerName: engineer.name,
+      supervisorId: form.supervisorId || undefined,
+      partsRequired: form.partsRequired ? form.partsRequired.split(',').map(s => s.trim()).filter(Boolean) : [],
+      estimatedHours: Number(form.estimatedHours) || 0,
+      dueDate: form.dueDate,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    addWorkOrder(newWorkOrder);
+    addAuditLog({
+      userId: engineer.id,
+      userName: engineer.name,
+      userRole: engineer.role,
+      action: 'CREATE',
+      entity: 'work_order',
+      entityId: newWorkOrder.id,
+      entityName: newWorkOrder.jobId,
+      changes: { status: 'open', priority: form.priority, park: park.name, ride: ride.name },
+      metadata: {},
+    });
+
+    setNotification(`Work order ${newWorkOrder.jobId} created successfully.`);
+    setShowCreateWorkOrderModal(false);
+    setForm({
+      parkId: '', rideId: '', workType: 'inspection', priority: 'medium',
+      description: '', finding: '', correctiveAction: '', assignedToId: '', supervisorId: '',
+      dueDate: '', estimatedHours: '', partsRequired: '', notes: '', safetyCritical: false,
+      rideShutdownRequired: false,
+    });
+    setFormErrors({});
+  };
+
   const handleMoveStatus = (wo: WorkOrder) => {
     const next = getNextStatus(wo.status);
-    if (next) {
-      updateWorkOrder(wo.id, { status: next });
-      setNotification(`Work order ${wo.jobId} moved to ${STATUS_LABELS[next]}`);
-    }
+    if (!next) return;
+
+    const userName = wo.assignedToName || 'System';
+    updateWorkOrder(wo.id, { status: next, updatedAt: new Date().toISOString() });
+    addAuditLog({
+      userId: wo.assignedToId,
+      userName: userName,
+      userRole: 'engineer',
+      action: 'UPDATE',
+      entity: 'work_order',
+      entityId: wo.id,
+      entityName: wo.jobId,
+      changes: { status: { from: wo.status, to: next } },
+      metadata: {},
+    });
+    setNotification(`Work order ${wo.jobId} moved to ${STATUS_LABELS[next]}`);
   };
 
   const clearFilters = () => {
@@ -149,9 +273,11 @@ export const WorkOrdersView: React.FC = () => {
     setPriorityFilter('all');
     setStatusFilter('all');
     setParkFilter('all');
+    setEngineerFilter('all');
   };
 
-  const hasActiveFilters = searchQuery || priorityFilter !== 'all' || statusFilter !== 'all' || parkFilter !== 'all';
+  const hasActiveFilters = searchQuery || priorityFilter !== 'all' || statusFilter !== 'all' || parkFilter !== 'all' || engineerFilter !== 'all';
+  const activeFilterCount = [searchQuery, priorityFilter !== 'all', statusFilter !== 'all', parkFilter !== 'all', engineerFilter !== 'all'].filter(Boolean).length;
 
   return (
     <div className="work-orders-page h-full flex flex-col min-h-0 overflow-hidden">
@@ -214,7 +340,9 @@ export const WorkOrdersView: React.FC = () => {
               <option value="assigned">Assigned</option>
               <option value="in_progress">In Progress</option>
               <option value="waiting_parts">Waiting Parts</option>
+              <option value="verification">Verification</option>
               <option value="completed">Completed</option>
+              <option value="closed">Closed</option>
             </select>
 
             <select
@@ -229,12 +357,26 @@ export const WorkOrdersView: React.FC = () => {
             </select>
 
             <select
-              value={''}
-              onChange={() => {}}
+              value={engineerFilter}
+              onChange={(e) => setEngineerFilter(e.target.value)}
               className="select-arrow bg-white border border-slate-200 rounded-[10px] px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all"
             >
-              <option value="">All Engineers</option>
+              <option value="all">All Engineers</option>
+              <option value="unassigned">Unassigned</option>
+              {engineers.map(eng => (
+                <option key={eng.id} value={eng.id}>{eng.name}</option>
+              ))}
             </select>
+
+            {hasActiveFilters && (
+              <button
+                onClick={clearFilters}
+                className="inline-flex items-center gap-1 px-3 py-2 text-xs font-medium text-red-600 hover:text-red-700 hover:bg-red-50 rounded-[10px] border border-red-200 transition-colors"
+              >
+                <X className="w-3.5 h-3.5" />
+                Clear ({activeFilterCount})
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -405,12 +547,13 @@ export const WorkOrdersView: React.FC = () => {
             {(() => {
               const wo = workOrders.find(w => w.id === expandedId);
               if (!wo) return null;
+              const nextStatus = getNextStatus(wo.status);
               return (
                 <div className="p-6 space-y-6">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="font-mono text-sm text-slate-900">{wo.jobId}</span>
+                        <span className="text-sm text-slate-900">{wo.jobId}</span>
                         <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] border ${PRIORITY_COLORS[wo.priority].badge}`}>
                           {wo.priority.toUpperCase()}
                         </span>
@@ -480,10 +623,13 @@ export const WorkOrdersView: React.FC = () => {
                     </div>
                   </div>
 
-                  {getNextStatus(wo.status) && (
+                  {nextStatus && (
                     <div className="flex gap-3 pt-4 border-t border-slate-200">
-                      <button className="flex-1 bg-slate-100 text-slate-700 text-sm py-2 rounded-lg hover:bg-slate-200 transition-colors">
-                        Add Note
+                      <button
+                        onClick={() => setExpandedId(null)}
+                        className="flex-1 bg-slate-100 text-slate-700 text-sm py-2 rounded-lg hover:bg-slate-200 transition-colors"
+                      >
+                        Close
                       </button>
                       <button
                         onClick={() => {
@@ -492,7 +638,7 @@ export const WorkOrdersView: React.FC = () => {
                         }}
                         className="flex-1 bg-slate-900 text-white text-sm py-2 rounded-lg hover:bg-teal-600 transition-colors shadow-sm"
                       >
-                        Move to {STATUS_LABELS[getNextStatus(wo.status)!]}
+                        Move to {STATUS_LABELS[nextStatus]}
                       </button>
                     </div>
                   )}
@@ -506,46 +652,167 @@ export const WorkOrdersView: React.FC = () => {
       {/* Create Work Order Modal */}
       {showCreateWorkOrderModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg mx-4">
-            <div className="p-6 border-b border-slate-200">
-              <h2 className="text-lg text-slate-900">Create Work Order</h2>
-              <p className="text-sm text-slate-400 mt-0.5">This is a mock form. Data will not be persisted.</p>
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <h2 className="text-lg text-slate-900">Create Work Order</h2>
+                <p className="text-sm text-slate-400 mt-0.5">Fill in the details below to create a new work order.</p>
+              </div>
+              <button onClick={() => setShowCreateWorkOrderModal(false)} className="p-2 hover:bg-slate-100 rounded-lg transition">
+                <X className="w-5 h-5 text-slate-400" />
+              </button>
             </div>
             <div className="p-6 space-y-4">
-              <div>
-                <label className="block text-xs text-slate-500 uppercase tracking-wider mb-1">Job ID</label>
-                <input
-                  type="text"
-                  defaultValue={`WO-${Date.now().toString().slice(-6)}`}
-                  disabled
-                  className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-slate-50 text-slate-400"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-slate-500 uppercase tracking-wider mb-1">Description</label>
-                <textarea
-                  rows={3}
-                  placeholder="Describe the work required..."
-                  className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 bg-white text-slate-900 placeholder:text-slate-400"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs text-slate-500 uppercase tracking-wider mb-1">Priority</label>
-                  <select className="select-arrow w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 bg-white text-slate-900">
+                  <label className="block text-xs text-slate-500 uppercase tracking-wider mb-1">Park *</label>
+                  <select
+                    value={form.parkId}
+                    onChange={(e) => setForm({ ...form, parkId: e.target.value })}
+                    className="select-arrow w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 bg-white text-slate-900"
+                  >
+                    <option value="">Select Park</option>
+                    {parks.map(park => (
+                      <option key={park.id} value={park.id}>{park.name}</option>
+                    ))}
+                  </select>
+                  {formErrors.parkId && <p className="text-xs text-red-600 mt-1">{formErrors.parkId}</p>}
+                </div>
+                <div>
+                  <label className="block text-xs text-slate-500 uppercase tracking-wider mb-1">Ride *</label>
+                  <select
+                    value={form.rideId}
+                    onChange={(e) => setForm({ ...form, rideId: e.target.value })}
+                    className="select-arrow w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 bg-white text-slate-900"
+                  >
+                    <option value="">Select Ride</option>
+                    {rides.filter(r => form.parkId ? r.parkId === form.parkId : true).map(ride => (
+                      <option key={ride.id} value={ride.id}>{ride.name}</option>
+                    ))}
+                  </select>
+                  {formErrors.rideId && <p className="text-xs text-red-600 mt-1">{formErrors.rideId}</p>}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs text-slate-500 uppercase tracking-wider mb-1">Work Type</label>
+                  <select
+                    value={form.workType}
+                    onChange={(e) => setForm({ ...form, workType: e.target.value })}
+                    className="select-arrow w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 bg-white text-slate-900"
+                  >
+                    <option value="inspection">Inspection</option>
+                    <option value="preventive">Preventive Maintenance</option>
+                    <option value="corrective">Corrective Maintenance</option>
+                    <option value="emergency">Emergency</option>
+                    <option value="repair">Repair</option>
+                    <option value="safety">Safety Finding</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs text-slate-500 uppercase tracking-wider mb-1">Priority *</label>
+                  <select
+                    value={form.priority}
+                    onChange={(e) => setForm({ ...form, priority: e.target.value as RiskLevel })}
+                    className="select-arrow w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 bg-white text-slate-900"
+                  >
                     <option value="low">Low</option>
                     <option value="medium">Medium</option>
                     <option value="high">High</option>
                     <option value="critical">Critical</option>
                   </select>
                 </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs text-slate-500 uppercase tracking-wider mb-1">Due Date</label>
+                  <label className="block text-xs text-slate-500 uppercase tracking-wider mb-1">Due Date *</label>
                   <input
                     type="date"
+                    value={form.dueDate}
+                    onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
                     className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 bg-white text-slate-900"
                   />
+                  {formErrors.dueDate && <p className="text-xs text-red-600 mt-1">{formErrors.dueDate}</p>}
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs text-slate-500 uppercase tracking-wider mb-1">Description *</label>
+                <textarea
+                  rows={3}
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                  placeholder="Describe the work required..."
+                  className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 bg-white text-slate-900 placeholder:text-slate-400"
+                />
+                {formErrors.description && <p className="text-xs text-red-600 mt-1">{formErrors.description}</p>}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs text-slate-500 uppercase tracking-wider mb-1">Assigned Engineer *</label>
+                  <select
+                    value={form.assignedToId}
+                    onChange={(e) => setForm({ ...form, assignedToId: e.target.value })}
+                    className="select-arrow w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 bg-white text-slate-900"
+                  >
+                    <option value="">Select Engineer</option>
+                    {engineers.map(eng => (
+                      <option key={eng.id} value={eng.id}>{eng.name}</option>
+                    ))}
+                  </select>
+                  {formErrors.assignedToId && <p className="text-xs text-red-600 mt-1">{formErrors.assignedToId}</p>}
+                </div>
+                <div>
+                  <label className="block text-xs text-slate-500 uppercase tracking-wider mb-1">Supervisor</label>
+                  <select
+                    value={form.supervisorId}
+                    onChange={(e) => setForm({ ...form, supervisorId: e.target.value })}
+                    className="select-arrow w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 bg-white text-slate-900"
+                  >
+                    <option value="">Select Supervisor</option>
+                    {engineers.filter(e => e.role === 'supervisor').map(eng => (
+                      <option key={eng.id} value={eng.id}>{eng.name}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs text-slate-500 uppercase tracking-wider mb-1">Estimated Hours</label>
+                  <input
+                    type="number"
+                    value={form.estimatedHours}
+                    onChange={(e) => setForm({ ...form, estimatedHours: e.target.value })}
+                    placeholder="e.g. 2.5"
+                    className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 bg-white text-slate-900 placeholder:text-slate-400"
+                  />
+                  {formErrors.estimatedHours && <p className="text-xs text-red-600 mt-1">{formErrors.estimatedHours}</p>}
+                </div>
+                <div>
+                  <label className="block text-xs text-slate-500 uppercase tracking-wider mb-1">Required Parts</label>
+                  <input
+                    type="text"
+                    value={form.partsRequired}
+                    onChange={(e) => setForm({ ...form, partsRequired: e.target.value })}
+                    placeholder="Comma separated"
+                    className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 bg-white text-slate-900 placeholder:text-slate-400"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs text-slate-500 uppercase tracking-wider mb-1">Notes</label>
+                <textarea
+                  rows={2}
+                  value={form.notes}
+                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                  placeholder="Additional notes..."
+                  className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 bg-white text-slate-900 placeholder:text-slate-400"
+                />
               </div>
             </div>
             <div className="p-6 border-t border-slate-200 flex justify-end gap-3">
@@ -556,10 +823,7 @@ export const WorkOrdersView: React.FC = () => {
                 Cancel
               </button>
               <button
-                onClick={() => {
-                  setShowCreateWorkOrderModal(false);
-                  setNotification('Work order created successfully (mock).');
-                }}
+                onClick={handleCreateWorkOrder}
                 className="px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl shadow-sm transition text-sm"
               >
                 Create Work Order

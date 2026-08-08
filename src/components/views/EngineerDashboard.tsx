@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 
 export const EngineerDashboard: React.FC = () => {
-  const { user: authUser } = useAuth();
+  const { user: _authUser } = useAuth();
   const { setActiveView, setSelectedRide, setNotification } = useApp();
 
   const [activeFilter, setActiveFilter] = useState<'all' | 'critical' | 'today'>('all');

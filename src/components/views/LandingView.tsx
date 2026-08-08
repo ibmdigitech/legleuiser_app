@@ -2,14 +2,12 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { saasPlans } from '../../data/mockData';
 import {
-  ShieldCheck,
   Building2,
   CheckCircle2,
   Sparkles,
   ArrowRight,
   TrendingUp,
   Target,
-  Zap,
   Code,
   Smartphone,
   Copy,

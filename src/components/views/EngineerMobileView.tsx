@@ -17,7 +17,6 @@ import {
   ChevronRight,
   ShieldCheck,
   FileCheck,
-  Zap,
 } from 'lucide-react';
 
 export const EngineerMobileView: React.FC = () => {
@@ -39,7 +38,7 @@ export const EngineerMobileView: React.FC = () => {
   const [selectedJobId, setSelectedJobId] = useState<string>('JOB-2026-8801');
   const [activeStep, setActiveStep] = useState<number>(1);
   const [checklist, setChecklist] = useState<ChecklistItem[]>(standardChecklistItems);
-  const [weather, setWeather] = useState('Sunny, 28°C, Wind 8 km/h');
+  const [weather, _setWeather] = useState('Sunny, 28°C, Wind 8 km/h');
   const [engineerSignature, setEngineerSignature] = useState('');
   const [customerSignature, setCustomerSignature] = useState('');
   const [customerName, setCustomerName] = useState('David Miller');
@@ -48,7 +47,7 @@ export const EngineerMobileView: React.FC = () => {
   const [findingDesc, setFindingDesc] = useState('');
   const [findingSeverity, setFindingSeverity] = useState<RiskLevel>('medium');
   const [findingAction, setFindingAction] = useState('');
-  const [photoUrl, setPhotoUrl] = useState('https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=600&auto=format&fit=crop&q=80');
+  const [photoUrl, _setPhotoUrl] = useState('https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=600&auto=format&fit=crop&q=80');
 
   const parkRides = rides.filter(r => r.parkId === selectedPark.id);
 

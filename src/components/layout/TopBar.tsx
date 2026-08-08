@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 
 export const TopBar: React.FC = () => {
-  const { setSidebarCollapsed, sidebarCollapsed, setGlobalSearchOpen, notification, setNotification, isOfflineMode, setIsOfflineMode, offlineQueueCount, triggerSyncOfflineQueue, darkMode, setDarkMode } = useApp();
+  const { setSidebarCollapsed, sidebarCollapsed, setGlobalSearchOpen, isOfflineMode, setIsOfflineMode, offlineQueueCount, triggerSyncOfflineQueue, darkMode, setDarkMode } = useApp();
   const { user, logout } = useAuth();
   const [showUserMenu, setShowUserMenu] = useState(false);
 

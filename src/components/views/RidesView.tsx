@@ -6,19 +6,9 @@ import {
   Plus,
   QrCode,
   ShieldCheck,
-  Wrench,
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  MoreVertical,
-  ChevronDown,
-  Filter,
-  CalendarDays,
-  Hash,
-  Settings,
-  Tag,
-  FileText,
   FerrisWheel,
+  Filter,
+  ChevronDown,
 } from 'lucide-react';
 
 export const RidesView: React.FC = () => {

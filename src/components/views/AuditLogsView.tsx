@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
-import { Search, Filter, Download, Eye, ShieldCheck, User, Calendar } from 'lucide-react';
+import { Search, Download, Eye, ShieldCheck } from 'lucide-react';
 
 export const AuditLogsView: React.FC = () => {
   const { auditLogs } = useApp();

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
-import { ClipboardList, CheckCircle2, XCircle, FileText, Send, AlertTriangle, ShieldCheck, UserCheck } from 'lucide-react';
+import { ClipboardList, CheckCircle2, FileText, AlertTriangle, ShieldCheck, UserCheck } from 'lucide-react';
 
 export const SupervisorView: React.FC = () => {
   const { inspections, approveReport, setPdfModalReport, setNotification } = useApp();

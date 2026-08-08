@@ -8,18 +8,16 @@ import {
   Filter,
   Calendar,
   MapPin,
-  MoreVertical,
   ChevronDown,
-  XCircle,
-  CheckCircle2,
   Clock,
-  ShieldCheck,
   AlertTriangle,
   ClipboardList,
+  Sparkles,
+  Camera,
 } from 'lucide-react';
 
 export const FindingsView: React.FC = () => {
-  const { findings, parks, rides, setNotification } = useApp();
+  const { findings, parks, rides, setNotification, setAiModalPhoto } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [severityFilter, setSeverityFilter] = useState<string>('all');
@@ -27,6 +25,8 @@ export const FindingsView: React.FC = () => {
   const [parkFilter, setParkFilter] = useState<string>('all');
   const [rideFilter, setRideFilter] = useState<string>('all');
   const [expandedFindingId, setExpandedFindingId] = useState<string | null>(null);
+  const [cameraFindingId, setCameraFindingId] = useState<string | null>(null);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const getSeverityBadge = (severity: RiskLevel) => {
     switch (severity) {
@@ -88,8 +88,47 @@ export const FindingsView: React.FC = () => {
     setNotification('New finding creation coming soon.');
   };
 
+  const handleAiAnalyze = (finding: Finding) => {
+    if (!finding.photoUrl) {
+      setNotification('No photo available for AI analysis.');
+      return;
+    }
+    setAiModalPhoto({ url: finding.photoUrl, rideName: finding.rideName });
+  };
+
+  const handleOpenCamera = (findingId: string) => {
+    setCameraFindingId(findingId);
+    setTimeout(() => fileInputRef.current?.click(), 0);
+  };
+
+  const handleCameraCapture = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.value;
+    if (!file || !cameraFindingId) return;
+
+    const finding = findings.find(f => f.id === cameraFindingId);
+    if (finding) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        setAiModalPhoto({ url: reader.result as string, rideName: finding.rideName });
+      };
+      reader.readAsDataURL(e.target.files?.[0] as Blob);
+    }
+
+    setCameraFindingId(null);
+    e.target.value = '';
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onChange={handleCameraCapture}
+      />
+      
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -237,6 +276,23 @@ export const FindingsView: React.FC = () => {
                         >
                           <Eye className="w-4 h-4 text-slate-400 hover:text-primary-800" />
                         </button>
+                        {finding.photoUrl ? (
+                          <button
+                            onClick={() => handleAiAnalyze(finding)}
+                            className="p-2 hover:bg-amber-50 rounded-lg transition"
+                            title="AI Analyze Photo"
+                          >
+                            <Sparkles className="w-4 h-4 text-amber-500 hover:text-amber-600" />
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => handleOpenCamera(finding.id)}
+                            className="p-2 hover:bg-teal-50 rounded-lg transition"
+                            title="Take Photo for AI Analysis"
+                          >
+                            <Camera className="w-4 h-4 text-teal-600 hover:text-teal-700" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -277,12 +333,30 @@ export const FindingsView: React.FC = () => {
                                   <p className="text-sm text-slate-700">{finding.correctiveAction}</p>
                                 </div>
                               </div>
-                              {finding.photoUrl && (
+                              {finding.photoUrl ? (
                                 <div>
                                   <h4 className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Photo</h4>
                                   <div className="w-full h-40 rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
                                     <img src={finding.photoUrl} alt={finding.findingNumber} className="w-full h-full object-cover" />
                                   </div>
+                                  <button
+                                    onClick={() => handleAiAnalyze(finding)}
+                                    className="mt-2 inline-flex items-center gap-2 px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-lg text-xs font-semibold transition"
+                                  >
+                                    <Sparkles className="w-3.5 h-3.5" />
+                                    AI Analyze Photo
+                                  </button>
+                                </div>
+                              ) : (
+                                <div>
+                                  <h4 className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Photo</h4>
+                                  <button
+                                    onClick={() => handleOpenCamera(finding.id)}
+                                    className="inline-flex items-center gap-2 px-3 py-2 bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 rounded-lg text-xs font-semibold transition"
+                                  >
+                                    <Camera className="w-3.5 h-3.5" />
+                                    Take Photo for AI Analysis
+                                  </button>
                                 </div>
                               )}
                               <div className="flex items-center gap-6 text-xs text-slate-500">

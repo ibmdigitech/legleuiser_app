@@ -3,22 +3,22 @@ import { useAuth } from './AuthContext';
 import {
   UserRole, ActiveView, AmusementPark, Ride, Inspection, Finding,
   WorkOrder, MaintenanceRecord, Certificate, Notification, AuditLog,
-  Report, ChecklistTemplate, Company
+  Report, ChecklistTemplate, Company, User
 } from '../types';
 import {
-  mockParks, mockRides, mockReports, mockFindings, mockWorkOrders,
-  mockCompanies, standardChecklistItems
+  mockParks, mockRides, mockFindings, mockWorkOrders,
+  mockUsers, mockCompanies
 } from '../data/mockData';
 
 export interface AppContextType {
-  // Navigation
   activeView: ActiveView;
-  setActiveView: (view: ActiveView) => void;
+  setActiveView: (_view: ActiveView) => void;
   sidebarCollapsed: boolean;
-  setSidebarCollapsed: (val: boolean) => void;
+  setSidebarCollapsed: (_val: boolean) => void;
 
-  // Data
   companies: Company[];
+  users: User[];
+  engineers: User[];
   parks: AmusementPark[];
   rides: Ride[];
   inspections: Inspection[];
@@ -31,58 +31,53 @@ export interface AppContextType {
   reports: Report[];
   checklistTemplates: ChecklistTemplate[];
 
-  // Selection
   selectedPark: AmusementPark;
-  setSelectedPark: (park: AmusementPark) => void;
+  setSelectedPark: (_park: AmusementPark) => void;
   selectedRide: Ride | null;
-  setSelectedRide: (ride: Ride | null) => void;
+  setSelectedRide: (_ride: Ride | null) => void;
   selectedInspection: Inspection | null;
-  setSelectedInspection: (inspection: Inspection | null) => void;
+  setSelectedInspection: (_inspection: Inspection | null) => void;
 
-  // UI State
   darkMode: boolean;
-  setDarkMode: (val: boolean) => void;
+  setDarkMode: (_val: boolean) => void;
   isOfflineMode: boolean;
-  setIsOfflineMode: (val: boolean) => void;
+  setIsOfflineMode: (_val: boolean) => void;
   offlineQueueCount: number;
   globalSearchOpen: boolean;
-  setGlobalSearchOpen: (val: boolean) => void;
+  setGlobalSearchOpen: (_val: boolean) => void;
   notification: string | null;
-  setNotification: (msg: string | null) => void;
+  setNotification: (_msg: string | null) => void;
   showCreateWorkOrderModal: boolean;
-  setShowCreateWorkOrderModal: (val: boolean) => void;
+  setShowCreateWorkOrderModal: (_val: boolean) => void;
 
-  // Mutations
-  addInspection: (inspection: Inspection) => void;
-  updateInspection: (id: string, data: Partial<Inspection>) => void;
-  addFinding: (finding: Finding) => void;
-  updateFinding: (id: string, data: Partial<Finding>) => void;
-  addWorkOrder: (workOrder: WorkOrder) => void;
-  updateWorkOrder: (id: string, data: Partial<WorkOrder>) => void;
-  addCertificate: (certificate: Certificate) => void;
-  addNotification: (notification: Notification) => void;
-  markNotificationRead: (id: string) => void;
-  addAuditLog: (log: Omit<AuditLog, 'id' | 'createdAt'>) => void;
-  addReport: (report: Report) => void;
-  addChecklistTemplate: (template: ChecklistTemplate) => void;
-  updateChecklistTemplate: (id: string, data: Partial<ChecklistTemplate>) => void;
+  addInspection: (_inspection: Inspection) => void;
+  updateInspection: (_id: string, _data: Partial<Inspection>) => void;
+  addFinding: (_finding: Finding) => void;
+  updateFinding: (_id: string, _data: Partial<Finding>) => void;
+  addWorkOrder: (_workOrder: WorkOrder) => void;
+  updateWorkOrder: (_id: string, _data: Partial<WorkOrder>) => void;
+  addCertificate: (_certificate: Certificate) => void;
+  addNotification: (_notification: Notification) => void;
+  markNotificationRead: (_id: string) => void;
+  addAuditLog: (_log: Omit<AuditLog, 'id' | 'createdAt'>) => void;
+  addReport: (_report: Report) => void;
+  addChecklistTemplate: (_template: ChecklistTemplate) => void;
+  updateChecklistTemplate: (_id: string, _data: Partial<ChecklistTemplate>) => void;
 
-  // Offline
   triggerSyncOfflineQueue: () => void;
 
-  // Backward compatible aliases
   role: UserRole;
-  setRole: (role: UserRole) => void;
+  setRole: (_newRole: UserRole) => void;
   isMobileFrame: boolean;
-  setIsMobileFrame: (val: boolean) => void;
-  addInspectionReport: (report: Inspection) => void;
-  approveReport: (reportId: string) => void;
+  setIsMobileFrame: (_val: boolean) => void;
+  addInspectionReport: (_report: Inspection) => void;
+  approveReport: (_reportId: string) => void;
   qrModalRide: Ride | null;
-  setQrModalRide: (ride: Ride | null) => void;
+  setQrModalRide: (_ride: Ride | null) => void;
   pdfModalReport: Inspection | null;
-  setPdfModalReport: (report: Inspection | null) => void;
+  setPdfModalReport: (_report: Inspection | null) => void;
   aiModalPhoto: { url: string; rideName: string } | null;
-  setAiModalPhoto: (data: { url: string; rideName: string } | null) => void;
+  setAiModalPhoto: (_data: { url: string; rideName: string } | null) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -106,26 +101,33 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [aiModalPhoto, setAiModalPhoto] = useState<{ url: string; rideName: string } | null>(null);
 
   // Data state
-  const [companies, setCompanies] = useState<Company[]>(mockCompanies);
-  const [parks, setParks] = useState<AmusementPark[]>(mockParks);
-  const [rides, setRides] = useState<Ride[]>(mockRides);
+  const [companies, _setCompanies] = useState<Company[]>(mockCompanies);
+  const [users, _setUsers] = useState<User[]>(mockUsers);
+  const [engineers, _setEngineers] = useState<User[]>(mockUsers.filter(u => u.role === 'engineer' || u.role === 'supervisor'));
+  const [parks, _setParks] = useState<AmusementPark[]>(mockParks);
+  const [rides, _setRides] = useState<Ride[]>(mockRides);
   const [inspections, setInspections] = useState<Inspection[]>([]);
   const [findings, setFindings] = useState<Finding[]>(mockFindings);
   const [workOrders, setWorkOrders] = useState<WorkOrder[]>(mockWorkOrders);
-  const [maintenanceRecords, setMaintenanceRecords] = useState<MaintenanceRecord[]>([]);
+  const [maintenanceRecords, _setMaintenanceRecords] = useState<MaintenanceRecord[]>([]);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [reports, setReports] = useState<Report[]>([]);
   const [checklistTemplates, setChecklistTemplates] = useState<ChecklistTemplate[]>([]);
 
-  const [selectedPark, setSelectedPark] = useState<AmusementPark>(mockParks[0]);
-  const [selectedRide, setSelectedRide] = useState<Ride | null>(mockRides[0]);
+  const [selectedPark, setSelectedPark] = useState<AmusementPark>(() => mockParks[0] || {
+    id: 'park-1', companyId: 'comp-1', name: 'Default Park', location: '', address: '', city: '', country: '',
+    contactPerson: '', contactPhone: '', contactEmail: '', operatingHours: '', status: 'active',
+    coordinates: { lat: 0, lng: 0 }, images: [], totalRides: 0, pendingInspections: 0,
+    criticalIssues: 0, assignedEngineers: 0, createdAt: new Date().toISOString()
+  });
+  const [selectedRide, setSelectedRide] = useState<Ride | null>(() => mockRides[0] || null);
   const [selectedInspection, setSelectedInspection] = useState<Inspection | null>(null);
 
   const role = user?.role || 'engineer';
 
-  const setRole = (newRole: UserRole) => {
+  const setRole = (_newRole: UserRole) => {
     // Role is managed by AuthContext, this is a compatibility shim
   };
 
@@ -147,10 +149,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setInspections(prev => [newInspection, ...prev]);
       setNotification(`Inspection ${newInspection.inspectionNumber} submitted successfully.`);
     }
-  };
-
-  const addInspectionReport = (report: Inspection) => {
-    addInspection(report);
   };
 
   const approveReport = (reportId: string) => {
@@ -228,7 +226,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       value={{
         activeView, setActiveView,
         sidebarCollapsed, setSidebarCollapsed,
-        companies, parks, rides, inspections, findings, workOrders,
+        companies, users, engineers, parks, rides, inspections, findings, workOrders,
         maintenanceRecords, certificates, notifications, auditLogs, reports, checklistTemplates,
         selectedPark, setSelectedPark,
         selectedRide, setSelectedRide,

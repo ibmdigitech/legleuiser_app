@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
-import { Printer, Download, X, ShieldCheck, CheckCircle2, AlertTriangle, FileText, Share2 } from 'lucide-react';
+import { Printer, X, ShieldCheck, CheckCircle2, AlertTriangle, FileText, Share2 } from 'lucide-react';
 
 export const PdfReportModal: React.FC = () => {
   const { pdfModalReport, setPdfModalReport, setNotification } = useApp();

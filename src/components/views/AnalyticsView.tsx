@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   Search,
-  Filter,
   Download,
   Calendar,
   Building2,
@@ -14,7 +13,6 @@ import {
   Activity,
   ShieldCheck,
   ChevronDown,
-  X,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -31,8 +29,6 @@ import {
   CartesianGrid,
   Legend,
 } from 'recharts';
-
-const COLORS = ['#003B73', '#00A6A6', '#DC2626', '#F59E0B', '#16A34A', '#8B5CF6'];
 
 const inspectionTrendData = [
   { month: 'Jan', completed: 142, scheduled: 150, findings: 8 },
@@ -118,13 +114,11 @@ const kpiData = [
 ];
 
 export const AnalyticsView: React.FC = () => {
-  const { companies, parks, rides, setNotification } = useApp();
+  const { companies, parks, setNotification } = useApp();
   const [searchQuery, setSearchQuery] = useState('');
   const [companyFilter, setCompanyFilter] = useState<string>('all');
   const [parkFilter, setParkFilter] = useState<string>('all');
   const [dateRange, setDateRange] = useState<string>('last_30_days');
-
-  const filteredParks = parkFilter === 'all' ? parks : parks.filter(p => p.id === parkFilter);
 
   const handleExport = (format: 'pdf' | 'excel' | 'csv') => {
     setNotification(`Exporting analytics report as ${format.toUpperCase()}...`);
@@ -294,7 +288,7 @@ export const AnalyticsView: React.FC = () => {
             </ResponsiveContainer>
           </div>
           <div className="space-y-2">
-            {severityData.map((item, index) => (
+                 {severityData.map((item, _index) => (
               <div key={item.name} className="flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
@@ -340,7 +334,7 @@ export const AnalyticsView: React.FC = () => {
             </ResponsiveContainer>
           </div>
           <div className="space-y-2">
-            {rideHealthData.map((item, index) => (
+             {rideHealthData.map((item, _index) => (
               <div key={item.name} className="flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />

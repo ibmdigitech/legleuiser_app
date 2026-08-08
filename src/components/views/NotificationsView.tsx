@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
-import { Bell, CheckCircle2, AlertTriangle, Wrench, ClipboardList, BarChart3, Settings, Filter, Search, X, Check } from 'lucide-react';
+import { Bell, CheckCircle2, AlertTriangle, Wrench, ClipboardList, Settings, Filter, Search } from 'lucide-react';
 
 export const NotificationsView: React.FC = () => {
   const { notifications, markNotificationRead } = useApp();

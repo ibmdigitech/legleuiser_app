@@ -17,13 +17,10 @@ import {
   Bell,
   Search,
   Settings,
-  HelpCircle,
   LogOut,
   ChevronLeft,
   ChevronRight,
-  Menu,
   X,
-  Sparkles,
   Plus,
 } from 'lucide-react';
 

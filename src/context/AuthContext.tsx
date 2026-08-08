@@ -1,16 +1,16 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { User, UserRole } from '../types';
-import { mockUsers, mockCompanies } from '../data/mockData';
+import { User, UserRole, PermissionAction } from '../types';
+import { mockUsers } from '../data/mockData';
 import { checkPermission } from '../utils/security';
 
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  login: (_email: string, _password: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
-  hasPermission: (action: string) => boolean;
-  switchRole: (role: UserRole) => void;
+  hasPermission: (_action: PermissionAction) => boolean;
+  switchRole: (_role: UserRole) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -31,24 +31,20 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setIsLoading(false);
   }, []);
 
-  const login = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
+  const login = async (_email: string, _password: string): Promise<{ success: boolean; error?: string }> => {
     setIsLoading(true);
     await new Promise(r => setTimeout(r, 800));
 
-    const found = mockUsers.find(u => u.email === email);
+    const found = mockUsers.find(u => u.email === _email);
     if (!found) {
       setIsLoading(false);
       return { success: false, error: 'Invalid email or password' };
     }
 
-    const company = mockCompanies.find(c => c.id === 'comp-1');
     const loggedInUser: User = {
       ...found,
-      companyId: company?.id || 'comp-1',
-      companyName: company?.name || 'Universal Thrills Enterprise',
       status: 'active',
       lastLogin: new Date().toISOString(),
-      createdAt: '2025-01-01',
     };
 
     setUser(loggedInUser);
@@ -62,9 +58,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     localStorage.removeItem('leg_auth_user');
   };
 
-  const hasPermission = (action: string): boolean => {
+  const hasPermission = (action: PermissionAction): boolean => {
     if (!user) return false;
-    return checkPermission(user.role, action as any);
+    return checkPermission(user.role, action);
   };
 
   const switchRole = (role: UserRole) => {

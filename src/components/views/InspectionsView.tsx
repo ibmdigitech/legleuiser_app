@@ -10,12 +10,7 @@ import {
   Calendar,
   MapPin,
   User,
-  MoreVertical,
   ChevronDown,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  AlertTriangle,
   ClipboardList,
 } from 'lucide-react';
 

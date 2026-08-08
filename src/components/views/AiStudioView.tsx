@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Sparkles, Cpu, AlertTriangle, CheckCircle2, RefreshCw, Wrench, ShieldCheck, Zap } from 'lucide-react';
+import { Sparkles, Cpu, RefreshCw, ShieldCheck, Zap } from 'lucide-react';
 
 export const AiStudioView: React.FC = () => {
   const { setNotification } = useApp();

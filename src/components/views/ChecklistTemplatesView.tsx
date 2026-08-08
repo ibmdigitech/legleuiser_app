@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { ChecklistTemplate, ChecklistSection, ChecklistItem } from '../../types';
+import { ChecklistTemplate } from '../../types';
 import {
   Search,
   Plus,
@@ -9,7 +9,6 @@ import {
   Copy,
   GripVertical,
   ChevronDown,
-  ChevronRight,
   X,
   FileText,
   Settings,
@@ -132,7 +131,6 @@ export const ChecklistTemplatesView: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [showCreateForm, setShowCreateForm] = useState(false);
-  const [expandedTemplate, setExpandedTemplate] = useState<string | null>(null);
 
   const [newTemplate, setNewTemplate] = useState({
     name: '', description: '', rideType: '', frequency: 'daily' as ChecklistTemplate['frequency'],

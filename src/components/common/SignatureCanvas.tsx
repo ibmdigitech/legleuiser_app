@@ -3,7 +3,7 @@ import { Eraser, Check } from 'lucide-react';
 
 interface SignatureCanvasProps {
   label: string;
-  onSaveSignature: (dataUrl: string) => void;
+  onSaveSignature: (_dataUrl: string) => void;
   initialSignature?: string;
 }
 

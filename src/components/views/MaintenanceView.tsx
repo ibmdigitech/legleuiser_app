@@ -1,14 +1,12 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
-import { MaintenanceRecord, MaintenanceFrequency } from '../../types';
+import { MaintenanceFrequency } from '../../types';
 import {
   Plus,
   Eye,
   Calendar as CalendarIcon,
   AlertTriangle,
-  CheckCircle2,
   Clock,
-  XCircle,
   MapPin,
   Wrench,
   Filter,
@@ -41,7 +39,7 @@ const getDaysInMonth = (year: number, month: number) => new Date(year, month + 1
 const getFirstDayOfMonth = (year: number, month: number) => new Date(year, month, 1).getDay();
 
 export const MaintenanceView: React.FC = () => {
-  const { maintenanceRecords, parks, rides, setNotification } = useApp();
+  const { maintenanceRecords, setNotification } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('all');

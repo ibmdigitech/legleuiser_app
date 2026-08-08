@@ -26,14 +26,16 @@ import { SettingsView } from './components/views/SettingsView';
 import { MapView } from './components/views/MapView';
 import { LandingView } from './components/views/LandingView';
 import { AiStudioView } from './components/views/AiStudioView';
+import { AiPhotoAnalysisModal } from './components/modals/AiPhotoAnalysisModal';
 
 const MainContent: React.FC = () => {
   const { activeView } = useApp();
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
+  const role = user?.role;
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-dark-50">
+      <div className="min-h-screen flex items-center justify-center bg-white">
         <div className="text-center">
           <div className="w-12 h-12 rounded-2xl bg-primary-800 flex items-center justify-center mx-auto mb-4 animate-pulse">
             <ShieldCheck className="w-6 h-6 text-white" />
@@ -48,10 +50,9 @@ const MainContent: React.FC = () => {
     return <LoginView />;
   }
 
-  // Landing page for non-authenticated access
   if (activeView === 'landing') {
     return (
-      <div className="min-h-screen bg-dark-50">
+      <div className="min-h-screen bg-white">
         <LandingView />
       </div>
     );
@@ -60,7 +61,6 @@ const MainContent: React.FC = () => {
   const renderView = () => {
     switch (activeView) {
       case 'dashboard':
-        const role = useAuth().user?.role;
         if (role === 'admin') return <AdminDashboard />;
         if (role === 'supervisor') return <SupervisorDashboard />;
         if (role === 'engineer') return <EngineerDashboard />;
@@ -90,6 +90,7 @@ const MainContent: React.FC = () => {
   return (
     <AppShell currentView={activeView}>
       {renderView()}
+      <AiPhotoAnalysisModal />
     </AppShell>
   );
 };

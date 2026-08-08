@@ -49,7 +49,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children, currentView }) => 
   };
 
   return (
-    <div className="h-screen overflow-hidden bg-dark-50 flex">
+    <div className="h-screen overflow-hidden bg-white flex">
       <Sidebar />
       <div
         className={`

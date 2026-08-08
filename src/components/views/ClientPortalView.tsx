@@ -2,11 +2,11 @@ import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 import { Inspection } from '../../types';
-import { ShieldCheck, FileText, Download, Award, CheckCircle2, Calendar, AlertCircle } from 'lucide-react';
+import { ShieldCheck, FileText, Award, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export const ClientPortalView: React.FC = () => {
   const { selectedPark, setPdfModalReport, setNotification } = useApp();
-  const { user } = useAuth();
+  const { user: _user } = useAuth();
 
   const clientReports = (useApp().inspections as Inspection[]).filter(r => r.parkId === selectedPark.id && r.supervisorApproved);
 

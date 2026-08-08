@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import QRCode from 'qrcode';
 import { useApp } from '../../context/AppContext';
-import { QrCode, Printer, X, ShieldCheck, Download } from 'lucide-react';
+import { QrCode, Printer, X, ShieldCheck } from 'lucide-react';
 
 export const QrCodeModal: React.FC = () => {
   const { qrModalRide, setQrModalRide, setSelectedRide, setActiveView } = useApp();

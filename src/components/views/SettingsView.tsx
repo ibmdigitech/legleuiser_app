@@ -1,9 +1,9 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
-import { ShieldCheck, Building2, Users, Bell, Mail, HardDrive, Plug, Lock, Save, Upload } from 'lucide-react';
+import { Building2, Users, Bell, Mail, HardDrive, Plug, Lock, Save, Upload } from 'lucide-react';
 
 export const SettingsView: React.FC = () => {
-  const { companies, parks } = useApp();
+  const { companies } = useApp();
   const [activeTab, setActiveTab] = React.useState('company');
 
   const tabs = [

@@ -13,9 +13,7 @@ import {
   ChevronDown,
   Calendar,
   User,
-  Building2,
   MapPin,
-  X,
 } from 'lucide-react';
 
 const mockReports: Report[] = [
@@ -148,7 +146,7 @@ const typeBadge = (type: string) => {
   }
 };
 
-const formatIcon = (format: string) => {
+  const _formatIcon = (format: string) => {
   switch (format) {
     case 'pdf':
       return FileType;
@@ -162,7 +160,7 @@ const formatIcon = (format: string) => {
 };
 
 export const ReportsView: React.FC = () => {
-  const { setNotification, companies, parks } = useApp();
+  const { setNotification, parks } = useApp();
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [showGenerateForm, setShowGenerateForm] = useState(false);
@@ -320,7 +318,6 @@ export const ReportsView: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredReports.map(report => {
-                const FormatIcon = formatIcon(report.format);
                 return (
                   <tr key={report.id} className="hover:bg-slate-50/60 transition">
                     <td className="p-4">

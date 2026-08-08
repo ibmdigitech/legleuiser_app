@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { MapPin, Navigation, ShieldAlert, CheckCircle2, QrCode, AlertTriangle, Layers, X } from 'lucide-react';
+import { MapPin, Navigation, QrCode, Layers } from 'lucide-react';
 
 export const MapView: React.FC = () => {
   const { rides, selectedPark, setSelectedRide, setActiveView, setQrModalRide } = useApp();

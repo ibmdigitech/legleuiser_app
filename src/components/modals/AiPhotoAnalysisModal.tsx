@@ -1,11 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useApp } from '../../context/AppContext';
-import { Sparkles, CheckCircle, AlertTriangle, ShieldAlert, X, Cpu, Wrench } from 'lucide-react';
+import { Sparkles, CheckCircle, AlertTriangle, X, Cpu, Wrench } from 'lucide-react';
 
 export const AiPhotoAnalysisModal: React.FC = () => {
   const { aiModalPhoto, setAiModalPhoto, setNotification } = useApp();
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [analysisComplete, setAnalysisComplete] = useState(true);
 
   if (!aiModalPhoto) return null;
 
