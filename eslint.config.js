@@ -10,11 +10,24 @@ export default [
     ignores: ['dist/**', 'node_modules/**'],
   },
   {
-    files: ['server.js', 'vite.config.ts'],
+    files: ['server.js', 'vite.config.ts', 'server/**/*.{js,ts}', 'prisma/**/*.ts'],
     languageOptions: {
       globals: {
         ...globals.node,
       },
+    },
+  },
+  {
+    files: ['**/*.{js,jsx}'],
+    languageOptions: {
+      ecmaVersion: 2020,
+      globals: {
+        ...globals.browser,
+        ...globals.es2021,
+      },
+    },
+    rules: {
+      'no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true }],
     },
   },
   {

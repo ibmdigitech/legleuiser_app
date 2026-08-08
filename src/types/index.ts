@@ -2,6 +2,35 @@ export type ActiveView = 'landing' | 'dashboard' | 'inspections' | 'findings' | 
 
 export type UserRole = 'admin' | 'supervisor' | 'engineer' | 'client';
 
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+  companyId: string;
+  avatar?: string;
+  assignedParkIds: string[];
+  assignedRideIds?: string[];
+  specialization?: string;
+  certifications?: string[];
+  phone?: string;
+  employeeId?: string;
+  status: string;
+  lastLogin?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AuthContextType {
+  user: AuthUser | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  login: (_email: string, _password: string) => Promise<{ success: boolean; error?: string }>;
+  logout: () => Promise<void>;
+  hasPermission: (_action: string) => boolean;
+  switchRole: (_role: string) => void;
+}
+
 export type PermissionAction =
   | 'submit_inspection'
   | 'approve_inspection'

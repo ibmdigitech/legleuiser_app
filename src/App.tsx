@@ -1,7 +1,7 @@
 import React from 'react';
-import { ShieldCheck } from 'lucide-react';
-import { AppProvider, useApp } from './context/AppContext';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { AppProvider } from './context/AppContext';
 import { AppShell } from './components/layout/AppShell';
 import { LoginView } from './components/views/LoginView';
 import { AdminDashboard } from './components/views/AdminDashboard';
@@ -24,12 +24,12 @@ import { NotificationsView } from './components/views/NotificationsView';
 import { AuditLogsView } from './components/views/AuditLogsView';
 import { SettingsView } from './components/views/SettingsView';
 import { MapView } from './components/views/MapView';
-import { LandingView } from './components/views/LandingView';
 import { AiStudioView } from './components/views/AiStudioView';
 import { AiPhotoAnalysisModal } from './components/modals/AiPhotoAnalysisModal';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { ShieldCheck } from 'lucide-react';
 
-const MainContent: React.FC = () => {
-  const { activeView } = useApp();
+const AppRoutes: React.FC = () => {
   const { isAuthenticated, isLoading, user } = useAuth();
   const role = user?.role;
 
@@ -50,58 +50,57 @@ const MainContent: React.FC = () => {
     return <LoginView />;
   }
 
-  if (activeView === 'landing') {
-    return (
-      <div className="min-h-screen bg-white">
-        <LandingView />
-      </div>
-    );
-  }
-
   const renderView = () => {
-    switch (activeView) {
-      case 'dashboard':
+    switch (window.location.pathname) {
+      case '/dashboard':
         if (role === 'admin') return <AdminDashboard />;
         if (role === 'supervisor') return <SupervisorDashboard />;
         if (role === 'engineer') return <EngineerDashboard />;
         if (role === 'client') return <ClientDashboard />;
         return <AdminDashboard />;
-      case 'inspections': return <InspectionsView />;
-      case 'findings': return <FindingsView />;
-      case 'work_orders': return <WorkOrdersView />;
-      case 'maintenance': return <MaintenanceView />;
-      case 'map': return <MapView />;
-      case 'parks': return <ParksView />;
-      case 'rides': return <RidesView />;
-      case 'ride_profile': return <RideProfileView />;
-      case 'checklists': return <ChecklistTemplatesView />;
-      case 'engineers': return <EngineersView />;
-      case 'clients': return <ClientsView />;
-      case 'reports': return <ReportsView />;
-      case 'analytics': return <AnalyticsView />;
-      case 'notifications': return <NotificationsView />;
-      case 'audit_logs': return <AuditLogsView />;
-      case 'settings': return <SettingsView />;
-      case 'ai_studio': return <AiStudioView />;
+      case '/inspections': return <InspectionsView />;
+      case '/findings': return <FindingsView />;
+      case '/work-orders': return <WorkOrdersView />;
+      case '/maintenance': return <MaintenanceView />;
+      case '/map': return <MapView />;
+      case '/parks': return <ParksView />;
+      case '/rides': return <RidesView />;
+      case '/ride-profile': return <RideProfileView />;
+      case '/checklists': return <ChecklistTemplatesView />;
+      case '/engineers': return <EngineersView />;
+      case '/clients': return <ClientsView />;
+      case '/reports': return <ReportsView />;
+      case '/analytics': return <AnalyticsView />;
+      case '/notifications': return <NotificationsView />;
+      case '/audit-logs': return <AuditLogsView />;
+      case '/settings': return <SettingsView />;
+      case '/ai-studio': return <AiStudioView />;
       default: return <AdminDashboard />;
     }
   };
 
   return (
-    <AppShell currentView={activeView}>
+    <AppShell>
       {renderView()}
       <AiPhotoAnalysisModal />
     </AppShell>
   );
 };
 
-export const App: React.FC = () => {
+const App: React.FC = () => {
   return (
-    <AuthProvider>
-      <AppProvider>
-        <MainContent />
-      </AppProvider>
-    </AuthProvider>
+    <BrowserRouter>
+      <ErrorBoundary>
+        <AuthProvider>
+          <AppProvider>
+            <Routes>
+              <Route path="/login" element={<LoginView />} />
+              <Route path="/*" element={<AppRoutes />} />
+            </Routes>
+          </AppProvider>
+        </AuthProvider>
+      </ErrorBoundary>
+    </BrowserRouter>
   );
 };
 

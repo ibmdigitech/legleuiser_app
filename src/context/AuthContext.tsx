@@ -1,77 +1,81 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { User, UserRole, PermissionAction } from '../types';
-import { mockUsers } from '../data/mockData';
-import { checkPermission } from '../utils/security';
-
-interface AuthContextType {
-  user: User | null;
-  isAuthenticated: boolean;
-  isLoading: boolean;
-  login: (_email: string, _password: string) => Promise<{ success: boolean; error?: string }>;
-  logout: () => void;
-  hasPermission: (_action: PermissionAction) => boolean;
-  switchRole: (_role: UserRole) => void;
-}
+import { AuthContextType, AuthUser } from '../types';
+import { authApi } from '../api/auth';
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const saved = localStorage.getItem('leg_auth_user');
-    if (saved) {
+    const initAuth = async () => {
       try {
-        setUser(JSON.parse(saved));
+        const response = await authApi.me();
+        if (response.success && response.user) {
+          setUser(response.user);
+        }
       } catch {
-        localStorage.removeItem('leg_auth_user');
+        setUser(null);
+      } finally {
+        setIsLoading(false);
       }
-    }
-    setIsLoading(false);
-  }, []);
-
-  const login = async (_email: string, _password: string): Promise<{ success: boolean; error?: string }> => {
-    setIsLoading(true);
-    await new Promise(r => setTimeout(r, 800));
-
-    const found = mockUsers.find(u => u.email === _email);
-    if (!found) {
-      setIsLoading(false);
-      return { success: false, error: 'Invalid email or password' };
-    }
-
-    const loggedInUser: User = {
-      ...found,
-      status: 'active',
-      lastLogin: new Date().toISOString(),
     };
 
-    setUser(loggedInUser);
-    localStorage.setItem('leg_auth_user', JSON.stringify(loggedInUser));
-    setIsLoading(false);
-    return { success: true };
+    initAuth();
+  }, []);
+
+  const login = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
+    try {
+      const response = await authApi.login({ email, password });
+      if (response.success && response.user) {
+        setUser(response.user);
+        return { success: true };
+      }
+      return { success: false, error: response.message || 'Login failed' };
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : 'Login failed' };
+    }
   };
 
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem('leg_auth_user');
+  const logout = async (): Promise<void> => {
+    try {
+      await authApi.logout();
+    } catch {
+      // ignore logout errors
+    } finally {
+      setUser(null);
+    }
   };
 
-  const hasPermission = (action: PermissionAction): boolean => {
+  const hasPermission = (_action: string): boolean => {
     if (!user) return false;
-    return checkPermission(user.role, action);
+    const permissions: Record<string, string[]> = {
+      ADMIN: ['submit_inspection', 'approve_inspection', 'manage_rides', 'view_financials', 'download_client_pdf'],
+      SUPERVISOR: ['submit_inspection', 'approve_inspection', 'download_client_pdf'],
+      ENGINEER: ['submit_inspection', 'download_client_pdf'],
+      CLIENT: ['download_client_pdf'],
+    };
+    return permissions[user.role]?.includes(_action) ?? false;
   };
 
-  const switchRole = (role: UserRole) => {
+  const switchRole = (newRole: string) => {
     if (!user) return;
-    const updated = { ...user, role };
-    setUser(updated);
-    localStorage.setItem('leg_auth_user', JSON.stringify(updated));
+    setUser({ ...user, role: newRole });
   };
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, login, logout, hasPermission, switchRole }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        isAuthenticated: !!user,
+        isLoading,
+        login,
+        logout,
+        hasPermission,
+        switchRole,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

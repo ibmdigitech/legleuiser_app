@@ -1,18 +1,11 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useAuth } from './AuthContext';
-import {
-  UserRole, ActiveView, AmusementPark, Ride, Inspection, Finding,
-  WorkOrder, MaintenanceRecord, Certificate, Notification, AuditLog,
-  Report, ChecklistTemplate, Company, User
-} from '../types';
-import {
-  mockParks, mockRides, mockFindings, mockWorkOrders,
-  mockUsers, mockCompanies
-} from '../data/mockData';
+import { parksApi, ridesApi, inspectionsApi, findingsApi, workOrdersApi, maintenanceApi, reportsApi, certificatesApi, usersApi, checklistsApi, notificationsApi, auditLogsApi } from '../api';
+import { AmusementPark, Ride, Inspection, Finding, WorkOrder, MaintenanceRecord, Certificate, Notification, AuditLog, Report, ChecklistTemplate, Company, User } from '../types';
 
 export interface AppContextType {
-  activeView: ActiveView;
-  setActiveView: (_view: ActiveView) => void;
+  activeView: string;
+  setActiveView: (_view: string) => void;
   sidebarCollapsed: boolean;
   setSidebarCollapsed: (_val: boolean) => void;
 
@@ -63,15 +56,15 @@ export interface AppContextType {
   addReport: (_report: Report) => void;
   addChecklistTemplate: (_template: ChecklistTemplate) => void;
   updateChecklistTemplate: (_id: string, _data: Partial<ChecklistTemplate>) => void;
+  approveReport: (_reportId: string) => void;
+  addInspectionReport: (_report: Inspection) => void;
 
   triggerSyncOfflineQueue: () => void;
 
-  role: UserRole;
-  setRole: (_newRole: UserRole) => void;
+  role: string;
+  setRole: (_newRole: string) => void;
   isMobileFrame: boolean;
   setIsMobileFrame: (_val: boolean) => void;
-  addInspectionReport: (_report: Inspection) => void;
-  approveReport: (_reportId: string) => void;
   qrModalRide: Ride | null;
   setQrModalRide: (_ride: Ride | null) => void;
   pdfModalReport: Inspection | null;
@@ -85,49 +78,62 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { user } = useAuth();
 
-  const [activeView, setActiveView] = useState<ActiveView>('landing');
+  const [activeView, setActiveView] = useState<string>('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [darkMode, setDarkMode] = useState(true);
   const [isOfflineMode, setIsOfflineMode] = useState(false);
-  const [offlineQueueCount, setOfflineQueueCount] = useState(0);
+  const [offlineQueueCount, _setOfflineQueueCount] = useState(0);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [notification, setNotification] = useState<string | null>(null);
   const [showCreateWorkOrderModal, setShowCreateWorkOrderModal] = useState(false);
 
-  // Backward compatible state
   const [isMobileFrame, setIsMobileFrame] = useState(false);
   const [qrModalRide, setQrModalRide] = useState<Ride | null>(null);
   const [pdfModalReport, setPdfModalReport] = useState<Inspection | null>(null);
   const [aiModalPhoto, setAiModalPhoto] = useState<{ url: string; rideName: string } | null>(null);
 
-  // Data state
-  const [companies, _setCompanies] = useState<Company[]>(mockCompanies);
-  const [users, _setUsers] = useState<User[]>(mockUsers);
-  const [engineers, _setEngineers] = useState<User[]>(mockUsers.filter(u => u.role === 'engineer' || u.role === 'supervisor'));
-  const [parks, _setParks] = useState<AmusementPark[]>(mockParks);
-  const [rides, _setRides] = useState<Ride[]>(mockRides);
+  const [companies, _setCompanies] = useState<Company[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
+  const [engineers, setEngineers] = useState<User[]>([]);
+  const [parks, setParks] = useState<AmusementPark[]>([]);
+  const [rides, setRides] = useState<Ride[]>([]);
   const [inspections, setInspections] = useState<Inspection[]>([]);
-  const [findings, setFindings] = useState<Finding[]>(mockFindings);
-  const [workOrders, setWorkOrders] = useState<WorkOrder[]>(mockWorkOrders);
-  const [maintenanceRecords, _setMaintenanceRecords] = useState<MaintenanceRecord[]>([]);
+  const [findings, setFindings] = useState<Finding[]>([]);
+  const [workOrders, setWorkOrders] = useState<WorkOrder[]>([]);
+  const [maintenanceRecords, setMaintenanceRecords] = useState<MaintenanceRecord[]>([]);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [reports, setReports] = useState<Report[]>([]);
   const [checklistTemplates, setChecklistTemplates] = useState<ChecklistTemplate[]>([]);
 
-  const [selectedPark, setSelectedPark] = useState<AmusementPark>(() => mockParks[0] || {
-    id: 'park-1', companyId: 'comp-1', name: 'Default Park', location: '', address: '', city: '', country: '',
-    contactPerson: '', contactPhone: '', contactEmail: '', operatingHours: '', status: 'active',
-    coordinates: { lat: 0, lng: 0 }, images: [], totalRides: 0, pendingInspections: 0,
-    criticalIssues: 0, assignedEngineers: 0, createdAt: new Date().toISOString()
+  const [selectedPark, setSelectedPark] = useState<AmusementPark>({
+    id: 'default-park',
+    companyId: '',
+    name: 'Select Park',
+    location: '',
+    address: '',
+    city: '',
+    country: '',
+    contactPerson: '',
+    contactPhone: '',
+    contactEmail: '',
+    operatingHours: '',
+    status: 'active',
+    coordinates: { lat: 0, lng: 0 },
+    images: [],
+    totalRides: 0,
+    pendingInspections: 0,
+    criticalIssues: 0,
+    assignedEngineers: 0,
+    createdAt: new Date().toISOString(),
   });
-  const [selectedRide, setSelectedRide] = useState<Ride | null>(() => mockRides[0] || null);
+  const [selectedRide, setSelectedRide] = useState<Ride | null>(null);
   const [selectedInspection, setSelectedInspection] = useState<Inspection | null>(null);
 
   const role = user?.role || 'engineer';
 
-  const setRole = (_newRole: UserRole) => {
+  const setRole = (_newRole: string) => {
     // Role is managed by AuthContext, this is a compatibility shim
   };
 
@@ -139,16 +145,161 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   }, [darkMode]);
 
-  const addInspection = (newInspection: Inspection) => {
-    if (isOfflineMode) {
-      const existing = JSON.parse(localStorage.getItem('leg_offline_inspections') || '[]');
-      localStorage.setItem('leg_offline_inspections', JSON.stringify([...existing, newInspection]));
-      setOfflineQueueCount(prev => prev + 1);
-      setNotification(`Inspection saved offline. Will sync when online.`);
-    } else {
-      setInspections(prev => [newInspection, ...prev]);
-      setNotification(`Inspection ${newInspection.inspectionNumber} submitted successfully.`);
+  const fetchParks = async () => {
+    try {
+      const response = await parksApi.list();
+      if (response.success) {
+        setParks(response.data);
+        if (!selectedPark && response.data.length > 0) {
+          setSelectedPark(response.data[0]);
+        }
+      }
+    } catch (error) {
+      console.error('Failed to fetch parks:', error);
     }
+  };
+
+  const fetchRides = async () => {
+    try {
+      const response = await ridesApi.list();
+      if (response.success) {
+        setRides(response.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch rides:', error);
+    }
+  };
+
+  const fetchInspections = async () => {
+    try {
+      const response = await inspectionsApi.list();
+      if (response.success) {
+        setInspections(response.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch inspections:', error);
+    }
+  };
+
+  const fetchFindings = async () => {
+    try {
+      const response = await findingsApi.list();
+      if (response.success) {
+        setFindings(response.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch findings:', error);
+    }
+  };
+
+  const fetchWorkOrders = async () => {
+    try {
+      const response = await workOrdersApi.list();
+      if (response.success) {
+        setWorkOrders(response.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch work orders:', error);
+    }
+  };
+
+  const fetchMaintenanceRecords = async () => {
+    try {
+      const response = await maintenanceApi.list();
+      if (response.success) {
+        setMaintenanceRecords(response.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch maintenance records:', error);
+    }
+  };
+
+  const fetchCertificates = async () => {
+    try {
+      const response = await certificatesApi.list();
+      if (response.success) {
+        setCertificates(response.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch certificates:', error);
+    }
+  };
+
+  const fetchNotifications = async () => {
+    try {
+      const response = await notificationsApi.list();
+      if (response.success) {
+        setNotifications(response.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch notifications:', error);
+    }
+  };
+
+  const fetchAuditLogs = async () => {
+    try {
+      const response = await auditLogsApi.list();
+      if (response.success) {
+        setAuditLogs(response.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch audit logs:', error);
+    }
+  };
+
+  const fetchReports = async () => {
+    try {
+      const response = await reportsApi.list();
+      if (response.success) {
+        setReports(response.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch reports:', error);
+    }
+  };
+
+  const fetchChecklistTemplates = async () => {
+    try {
+      const response = await checklistsApi.list();
+      if (response.success) {
+        setChecklistTemplates(response.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch checklist templates:', error);
+    }
+  };
+
+  const fetchUsers = async () => {
+    try {
+      const response = await usersApi.list();
+      if (response.success) {
+        setUsers(response.data);
+        setEngineers(response.data.filter((u: User) => u.role === 'engineer' || u.role === 'supervisor'));
+      }
+    } catch (error) {
+      console.error('Failed to fetch users:', error);
+    }
+  };
+
+  useEffect(() => {
+    if (user) {
+      fetchParks();
+      fetchRides();
+      fetchInspections();
+      fetchFindings();
+      fetchWorkOrders();
+      fetchMaintenanceRecords();
+      fetchCertificates();
+      fetchNotifications();
+      fetchAuditLogs();
+      fetchReports();
+      fetchChecklistTemplates();
+      fetchUsers();
+    }
+  }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const addInspection = (newInspection: Inspection) => {
+    setInspections(prev => [newInspection, ...prev]);
   };
 
   const approveReport = (reportId: string) => {
@@ -210,15 +361,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const triggerSyncOfflineQueue = () => {
-    const offlineInspections = JSON.parse(localStorage.getItem('leg_offline_inspections') || '[]');
-    if (offlineInspections.length === 0) {
-      setNotification('No offline data to sync.');
-      return;
-    }
-    setInspections(prev => [...offlineInspections, ...prev]);
-    localStorage.removeItem('leg_offline_inspections');
-    setOfflineQueueCount(0);
-    setNotification(`Synced ${offlineInspections.length} offline inspection(s).`);
+    setNotification('Sync triggered');
   };
 
   return (
@@ -234,22 +377,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         darkMode, setDarkMode,
         isOfflineMode, setIsOfflineMode,
         offlineQueueCount,
-         globalSearchOpen, setGlobalSearchOpen,
-         notification, setNotification,
-         showCreateWorkOrderModal, setShowCreateWorkOrderModal,
-        addInspection, updateInspection,
-        addFinding, updateFinding,
-        addWorkOrder, updateWorkOrder,
-        addCertificate,
-        addNotification, markNotificationRead,
-        addAuditLog,
-        addReport,
-        addChecklistTemplate, updateChecklistTemplate,
-        triggerSyncOfflineQueue,
+        globalSearchOpen, setGlobalSearchOpen,
+        notification, setNotification,
+        showCreateWorkOrderModal, setShowCreateWorkOrderModal,
+         addInspection, updateInspection,
+         addFinding, updateFinding,
+         addWorkOrder, updateWorkOrder,
+         addCertificate,
+         addNotification, markNotificationRead,
+         addAuditLog,
+         addReport,
+         addChecklistTemplate, updateChecklistTemplate,
+         approveReport,
+         addInspectionReport: addInspection,
+         triggerSyncOfflineQueue,
         role, setRole,
         isMobileFrame, setIsMobileFrame,
-        addInspectionReport: addInspection,
-        approveReport,
         qrModalRide, setQrModalRide,
         pdfModalReport, setPdfModalReport,
         aiModalPhoto, setAiModalPhoto,

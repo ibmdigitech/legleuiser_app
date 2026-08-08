@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -11,12 +12,12 @@ import {
   WifiOff,
   RefreshCw,
   ChevronDown,
-  User,
   Settings,
   LogOut,
 } from 'lucide-react';
 
 export const TopBar: React.FC = () => {
+  const navigate = useNavigate();
   const { setSidebarCollapsed, sidebarCollapsed, setGlobalSearchOpen, isOfflineMode, setIsOfflineMode, offlineQueueCount, triggerSyncOfflineQueue, darkMode, setDarkMode } = useApp();
   const { user, logout } = useAuth();
   const [showUserMenu, setShowUserMenu] = useState(false);
@@ -79,10 +80,10 @@ export const TopBar: React.FC = () => {
           {/* Notifications */}
           <button className="relative p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition-colors">
             <Bell className="w-5 h-5" />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
+            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full" />
           </button>
 
-          {/* Theme Toggle */}
+          {/* Dark Mode Toggle */}
           <button
             onClick={() => setDarkMode(!darkMode)}
             className="p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition-colors"
@@ -94,39 +95,40 @@ export const TopBar: React.FC = () => {
           <div className="relative">
             <button
               onClick={() => setShowUserMenu(!showUserMenu)}
-              className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-slate-100 transition-colors"
+              className="flex items-center gap-2 p-2 rounded-xl hover:bg-slate-100 transition-colors"
             >
-              <div className="w-8 h-8 rounded-full bg-primary-800 flex items-center justify-center text-white text-sm font-semibold">
-                {user?.name?.split(' ').map(n => n[0]).join('') || 'U'}
+              <div className="w-8 h-8 rounded-full bg-primary-800 text-white flex items-center justify-center text-sm font-bold">
+                {user?.name?.split(' ').map((n: string) => n[0]).join('')}
               </div>
-              <ChevronDown className="w-4 h-4 text-slate-400 hidden sm:block" />
+              <ChevronDown className="w-4 h-4 text-slate-400" />
             </button>
 
             {showUserMenu && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setShowUserMenu(false)} />
-                <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl border border-slate-200 shadow-xl z-50 py-2 animate-fade-in">
-                  <div className="px-4 py-3 border-b border-slate-100">
+                <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-xl border border-slate-200 shadow-lg py-1 z-50">
+                  <div className="px-4 py-2 border-b border-slate-100">
                     <p className="text-sm font-semibold text-slate-900">{user?.name}</p>
-                    <p className="text-xs text-slate-500">{user?.email}</p>
-                    <p className="text-xs text-slate-400 capitalize mt-0.5">{user?.role}</p>
+                    <p className="text-xs text-slate-500 capitalize">{user?.role}</p>
                   </div>
-                  <div className="py-1">
-                    <button className="w-full flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 transition-colors">
-                      <User className="w-4 h-4" /> Profile
-                    </button>
-                    <button className="w-full flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 transition-colors">
-                      <Settings className="w-4 h-4" /> Settings
-                    </button>
-                  </div>
-                  <div className="border-t border-slate-100 py-1">
-                    <button
-                      onClick={() => { logout(); setShowUserMenu(false); }}
-                      className="w-full flex items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
-                    >
-                      <LogOut className="w-4 h-4" /> Sign Out
-                    </button>
-                  </div>
+                  <button
+                    onClick={() => {
+                      setShowUserMenu(false);
+                      navigate('/settings');
+                    }}
+                    className="w-full text-left px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 flex items-center gap-2"
+                  >
+                    <Settings className="w-4 h-4" /> Settings
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowUserMenu(false);
+                      logout();
+                    }}
+                    className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
+                  >
+                    <LogOut className="w-4 h-4" /> Logout
+                  </button>
                 </div>
               </>
             )}

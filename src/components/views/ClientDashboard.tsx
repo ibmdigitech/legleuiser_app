@@ -16,6 +16,14 @@ import {
 export const ClientDashboard: React.FC = () => {
   const { selectedPark, setNotification } = useApp();
 
+  if (!selectedPark) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-6">
+        <p className="text-sm text-slate-500">Loading park data...</p>
+      </div>
+    );
+  }
+
   const clientReports = mockReports.filter(r => r.parkId === selectedPark.id);
   const clientFindings = mockFindings.filter(f => f.parkId === selectedPark.id);
   const clientWorkOrders = mockWorkOrders.filter(w => w.parkId === selectedPark.id);

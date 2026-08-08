@@ -1,0 +1,656 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  admin
+  supervisor
+  engineer
+  client
+}
+
+enum UserStatus {
+  active
+  inactive
+  suspended
+}
+
+enum CompanyStatus {
+  active
+  inactive
+  suspended
+}
+
+enum Plan {
+  basic
+  professional
+  enterprise
+}
+
+enum ParkStatus {
+  active
+  inactive
+  maintenance
+}
+
+enum RideStatus {
+  operational
+  maintenance_required
+  out_of_service
+  inspected_today
+}
+
+enum RideCategory {
+  Coaster
+  Water_Slide
+  Drop_Tower
+  Ferris_Wheel
+  Flat_Ride
+  Kiddie_Ride
+}
+
+enum RiskLevel {
+  critical
+  high
+  medium
+  low
+  pass
+}
+
+enum InspectionStatus {
+  assigned
+  started
+  in_progress
+  submitted
+  review
+  approved
+  rejected
+  closed
+}
+
+enum OverallStatus {
+  passed
+  passed_with_findings
+  failed
+}
+
+enum FindingStatus {
+  open
+  assigned
+  in_progress
+  waiting
+  resolved
+  verified
+  closed
+}
+
+enum WorkOrderStatus {
+  open
+  assigned
+  in_progress
+  waiting_parts
+  verification
+  completed
+  closed
+  cancelled
+}
+
+enum MaintenanceFrequency {
+  daily
+  weekly
+  monthly
+  quarterly
+  yearly
+  custom
+}
+
+enum MaintenanceType {
+  preventive
+  corrective
+  predictive
+}
+
+enum MaintenanceStatus {
+  scheduled
+  in_progress
+  completed
+  overdue
+}
+
+enum CertificateStatus {
+  active
+  expired
+  pending
+  revoked
+}
+
+enum NotificationType {
+  inspection_assigned
+  inspection_due
+  inspection_overdue
+  critical_finding
+  work_order_assigned
+  maintenance_due
+  report_approved
+  report_rejected
+  certificate_expiring
+}
+
+enum AuditAction {
+  login
+  logout
+  create
+  update
+  delete
+  approve
+  reject
+  submit
+  export
+  download
+  assign
+  sync
+}
+
+enum ReportType {
+  inspection
+  finding
+  maintenance
+  certificate
+  monthly_summary
+  client_summary
+}
+
+enum ReportFormat {
+  PDF
+  EXCEL
+  CSV
+}
+
+enum ChecklistItemType {
+  pass_fail
+  yes_no
+  numeric
+  text
+  dropdown
+  multiple_choice
+  photo_required
+  signature_required
+}
+
+enum ChecklistItemStatus {
+  pass
+  fail
+  na
+}
+
+enum SyncStatus {
+  synced
+  pending
+  failed
+}
+
+model Company {
+  id              String         @id @default(uuid())
+  name            String
+  logo            String?
+  plan            Plan           @default(basic)
+  address         String?
+  city            String?
+  country         String?
+  contactPerson   String?
+  contactEmail    String?
+  contactPhone    String?
+  status          CompanyStatus  @default(active)
+  parksCount      Int            @default(0)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([id])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model User {
+  id                String      @id @default(uuid())
+  email             String      @unique
+  passwordHash      String
+  name              String
+  role              Role
+  companyId         String
+  avatar            String?
+  assignedParkIds   String[]    @default([])
+  assignedRideIds   String[]    @default([])
+  specialization    String?
+  certifications    String[]
+  phone             String?
+  employeeId        String?
+  status            UserStatus  @default(active)
+  lastLogin         DateTime?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  @@index([companyId])
+  @@index([email])
+  @@index([role])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Park {
+  id                 String    @id @default(uuid())
+  companyId          String
+  name               String
+  location           String
+  address            String
+  city               String
+  country            String
+  contactPerson      String
+  contactPhone       String
+  contactEmail       String
+  operatingHours     String
+  status             ParkStatus @default(active)
+  logo               String?
+  images             String[]
+  totalRides         Int       @default(0)
+  pendingInspections Int       @default(0)
+  criticalIssues     Int       @default(0)
+  assignedEngineers  Int       @default(0)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([companyId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Ride {
+  id                 String    @id @default(uuid())
+  companyId          String
+  parkId             String
+  name               String
+  rideId             String
+  assetNumber        String
+  qrCodeId           String
+  category           RideCategory
+  manufacturer       String
+  model              String
+  serialNumber       String
+  installationDate   DateTime
+  installationYear   Int?
+  commissioningDate  DateTime
+  location           String
+  capacity           Int
+  status             RideStatus @default(operational)
+  riskLevel          RiskLevel  @default(low)
+  lastInspection     DateTime?
+  lastInspectedDate  DateTime?
+  nextInspection     DateTime?
+  nextScheduledInspection DateTime?
+  maintenanceDue     DateTime?
+  images             String[]
+  documents          String[]
+  technicalDrawings  String[]
+  manuals            String[]
+  certificates       String[]
+  previousReports    String[]
+  riskScore          Int       @default(0)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([companyId])
+  @@index([parkId])
+  @@index([status])
+  @@index([riskLevel])
+  @@index([createdAt])
+}
+
+model ChecklistTemplate {
+  id          String    @id @default(uuid())
+  companyId   String
+  createdById String
+  name        String
+  description String?
+  rideType    String
+  version     String
+  frequency   MaintenanceFrequency
+  status      String    @default("active")
+  sections    Json
+  approvedBy  String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  archivedAt  DateTime?
+
+  @@index([companyId])
+  @@index([createdById])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Inspection {
+  id                String        @id @default(uuid())
+  companyId         String
+  inspectionNumber  String
+  reportNumber      String
+  parkId            String
+  parkName          String
+  rideId            String
+  rideName          String
+  templateId        String
+  templateVersion   String
+  engineerId        String
+  engineerName      String
+  supervisorId      String?
+  supervisorName    String?
+  status            InspectionStatus @default(assigned)
+  assignedDate      DateTime
+  startedDate       DateTime?
+  submittedDate     DateTime?
+  reviewedDate      DateTime?
+  completedDate     DateTime?
+  scheduledDate     DateTime
+  weather           String?
+  inspectionDate    DateTime?
+  checklist         Json
+  findings          Json
+  overallStatus     OverallStatus @default(passed)
+  riskLevel         RiskLevel  @default(pass)
+  recommendedActions String[]
+  engineerSignature String?
+  customerSignature String?
+  customerName      String?
+  customerTitle     String?
+  photos            String[]
+  notes             String?
+  supervisorApproved Boolean   @default(false)
+  approvedBy        String?
+  approvedAt        DateTime?
+  reportUrl         String?
+  certificateUrl    String?
+  isOfflineSync     Boolean    @default(false)
+  syncStatus        SyncStatus @default(synced)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  @@index([companyId])
+  @@index([parkId])
+  @@index([rideId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Finding {
+  id                  String      @id @default(uuid())
+  companyId           String
+  parkId              String
+  parkName            String
+  rideId              String
+  rideName            String
+  inspectionId        String
+  checklistItemId     String?
+  category            String
+  description         String
+  severity            RiskLevel
+  status              FindingStatus @default(open)
+  photoUrl            String
+  aiDefectTag         String?
+  aiConfidence        Float?
+  recommendation      String
+  recommendedAction   String?
+  correctiveAction    String
+  responsiblePersonId String?
+  responsiblePersonName String?
+  dueDate             DateTime
+  targetDate          DateTime?
+  completedDate       DateTime?
+  verifiedDate        DateTime?
+  workOrderId         String?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  @@index([companyId])
+  @@index([parkId])
+  @@index([rideId])
+  @@index([inspectionId])
+  @@index([status])
+  @@index([severity])
+  @@index([createdAt])
+}
+
+model WorkOrder {
+  id                String        @id @default(uuid())
+  companyId         String
+  jobId             String
+  parkId            String
+  parkName          String
+  rideId            String
+  rideName          String
+  findingId         String?
+  description       String
+  priority          RiskLevel
+  status            WorkOrderStatus @default(open)
+  assignedToId      String
+  assignedToName    String
+  engineerId        String?
+  engineerName      String?
+  supervisorId      String?
+  partsRequired     String[]
+  estimatedHours    Float
+  actualHours       Float?
+  startDate         DateTime?
+  dueDate           DateTime
+  targetDate        DateTime?
+  completionDate    DateTime?
+  beforePhoto       String?
+  afterPhoto        String?
+  completionNotes   String?
+  signature         String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  @@index([companyId])
+  @@index([parkId])
+  @@index([rideId])
+  @@index([findingId])
+  @@index([status])
+  @@index([priority])
+  @@index([createdAt])
+}
+
+model MaintenanceSchedule {
+  id          String    @id @default(uuid())
+  companyId   String
+  parkId      String
+  parkName    String
+  rideId      String
+  rideName    String
+  type        MaintenanceType
+  frequency   MaintenanceFrequency
+  description String
+  assignedToId String
+  assignedToName String
+  startDate   DateTime
+  nextDueDate DateTime
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([companyId])
+  @@index([parkId])
+  @@index([rideId])
+  @@index([createdAt])
+}
+
+model MaintenanceRecord {
+  id            String        @id @default(uuid())
+  companyId     String
+  parkId        String
+  parkName      String
+  rideId        String
+  rideName      String
+  scheduleId    String?
+  recordNumber  String
+  type          MaintenanceType
+  frequency     MaintenanceFrequency
+  description   String
+  performedById String
+  performedByName String
+  startDate     DateTime
+  completionDate DateTime?
+  nextDueDate   DateTime
+  status        MaintenanceStatus @default(scheduled)
+  partsUsed     String[]
+  cost          Float?
+  notes         String?
+  photos        String[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([companyId])
+  @@index([parkId])
+  @@index([rideId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Certificate {
+  id                String        @id @default(uuid())
+  companyId         String
+  parkId            String
+  parkName          String
+  rideId            String
+  rideName          String
+  inspectionId      String
+  inspectionNumber  String
+  issueDate         DateTime
+  expiryDate        DateTime
+  inspectorId       String
+  inspectorName     String
+  supervisorId      String?
+  supervisorName    String?
+  status            CertificateStatus @default(active)
+  qrCodeUrl         String?
+  verificationToken String    @unique
+  pdfUrl            String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([companyId])
+  @@index([parkId])
+  @@index([rideId])
+  @@index([inspectionId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Document {
+  id           String    @id @default(uuid())
+  companyId    String
+  name         String
+  type         String
+  url          String
+  parkId       String?
+  rideId       String?
+  inspectionId String?
+  uploadedById String
+  uploadedByName String
+  size         Int
+  mimeType     String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([companyId])
+  @@index([parkId])
+  @@index([rideId])
+  @@index([inspectionId])
+  @@index([createdAt])
+}
+
+model Report {
+  id             String      @id @default(uuid())
+  companyId      String
+  reportNumber   String
+  parkId         String
+  parkName       String
+  rideId         String
+  rideName       String
+  inspectionId   String
+  type           ReportType
+  format         ReportFormat
+  generatedById  String
+  generatedByName String
+  generatedAt    DateTime
+  url            String
+  filters        Json
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@index([companyId])
+  @@index([parkId])
+  @@index([rideId])
+  @@index([inspectionId])
+  @@index([type])
+  @@index([createdAt])
+}
+
+model Notification {
+  id        String          @id @default(uuid())
+  userId    String
+  companyId String
+  type      NotificationType
+  title     String
+  message   String
+  read      Boolean         @default(false)
+  actionUrl String?
+  metadata  Json
+  createdAt DateTime        @default(now())
+
+  @@index([userId])
+  @@index([companyId])
+  @@index([type])
+  @@index([read])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id         String      @id @default(uuid())
+  userId     String
+  userName   String
+  userRole   String
+  companyId  String
+  action     AuditAction
+  entity     String
+  entityId   String
+  entityName String?
+  changes    Json
+  ipAddress  String?
+  userAgent  String?
+  metadata   Json
+  createdAt  DateTime    @default(now())
+
+  @@index([companyId])
+  @@index([userId])
+  @@index([action])
+  @@index([entity])
+  @@index([entityId])
+  @@index([createdAt])
+}
+
+model Signature {
+  id            String    @id @default(uuid())
+  userId        String
+  inspectionId  String?
+  certificateId String?
+  data          String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([inspectionId])
+  @@index([certificateId])
+  @@index([createdAt])
+}

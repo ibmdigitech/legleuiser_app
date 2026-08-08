@@ -135,7 +135,7 @@ export const Navigation: React.FC = () => {
             {/* Park Selector (Available on all screens) */}
             <div className="relative">
               <select
-                value={selectedPark.id}
+                value={selectedPark?.id || ''}
                 onChange={e => {
                   const p = parks.find(x => x.id === e.target.value);
                   if (p) setSelectedPark(p);

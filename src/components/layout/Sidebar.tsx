@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { useAuth } from '../../context/AuthContext';
+import React from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
-import { ActiveView, UserRole } from '../../types';
+import { useAuth } from '../../context/AuthContext';
+import { UserRole } from '../../types';
 import {
   LayoutDashboard,
   ClipboardList,
@@ -25,7 +26,7 @@ import {
 } from 'lucide-react';
 
 interface NavItem {
-  id: ActiveView;
+  path: string;
   label: string;
   icon: React.ElementType;
   roles: UserRole[];
@@ -33,34 +34,36 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'supervisor', 'engineer', 'client'] },
-  { id: 'inspections', label: 'Inspections', icon: ClipboardList, roles: ['admin', 'supervisor', 'engineer'] },
-  { id: 'findings', label: 'Findings', icon: AlertTriangle, roles: ['admin', 'supervisor', 'engineer'] },
-  { id: 'work_orders', label: 'Work Orders', icon: Wrench, roles: ['admin', 'supervisor'] },
-  { id: 'maintenance', label: 'Maintenance', icon: Wrench, roles: ['admin', 'supervisor'] },
-  { id: 'map', label: 'Asset Map', icon: MapPin, roles: ['admin', 'supervisor', 'engineer'] },
-  { id: 'parks', label: 'Parks', icon: Building2, roles: ['admin'] },
-  { id: 'rides', label: 'Rides', icon: FerrisWheel, roles: ['admin', 'supervisor'] },
-  { id: 'checklists', label: 'Checklists', icon: FileText, roles: ['admin', 'supervisor'] },
-  { id: 'engineers', label: 'Engineers', icon: Users, roles: ['admin', 'supervisor'] },
-  { id: 'clients', label: 'Clients', icon: ShieldCheck, roles: ['admin'] },
-  { id: 'reports', label: 'Reports', icon: BarChart3, roles: ['admin', 'supervisor', 'client'] },
-  { id: 'analytics', label: 'Analytics', icon: BarChart3, roles: ['admin'] },
-  { id: 'notifications', label: 'Notifications', icon: Bell, roles: ['admin', 'supervisor', 'engineer', 'client'] },
-  { id: 'audit_logs', label: 'Audit Logs', icon: Search, roles: ['admin'] },
-  { id: 'settings', label: 'Settings', icon: Settings, roles: ['admin'] },
+  { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'supervisor', 'engineer', 'client'] },
+  { path: '/inspections', label: 'Inspections', icon: ClipboardList, roles: ['admin', 'supervisor', 'engineer'] },
+  { path: '/findings', label: 'Findings', icon: AlertTriangle, roles: ['admin', 'supervisor', 'engineer'] },
+  { path: '/work-orders', label: 'Work Orders', icon: Wrench, roles: ['admin', 'supervisor'] },
+  { path: '/maintenance', label: 'Maintenance', icon: Wrench, roles: ['admin', 'supervisor'] },
+  { path: '/map', label: 'Asset Map', icon: MapPin, roles: ['admin', 'supervisor', 'engineer'] },
+  { path: '/parks', label: 'Parks', icon: Building2, roles: ['admin'] },
+  { path: '/rides', label: 'Rides', icon: FerrisWheel, roles: ['admin', 'supervisor'] },
+  { path: '/checklists', label: 'Checklists', icon: FileText, roles: ['admin', 'supervisor'] },
+  { path: '/engineers', label: 'Engineers', icon: Users, roles: ['admin', 'supervisor'] },
+  { path: '/clients', label: 'Clients', icon: ShieldCheck, roles: ['admin'] },
+  { path: '/reports', label: 'Reports', icon: BarChart3, roles: ['admin', 'supervisor', 'client'] },
+  { path: '/analytics', label: 'Analytics', icon: BarChart3, roles: ['admin'] },
+  { path: '/notifications', label: 'Notifications', icon: Bell, roles: ['admin', 'supervisor', 'engineer', 'client'] },
+  { path: '/audit-logs', label: 'Audit Logs', icon: Search, roles: ['admin'] },
+  { path: '/settings', label: 'Settings', icon: Settings, roles: ['admin'] },
 ];
 
 export const Sidebar: React.FC = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
   const { user, logout } = useAuth();
-  const { activeView, setActiveView, sidebarCollapsed, setSidebarCollapsed, selectedPark, setShowCreateWorkOrderModal } = useApp();
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const { sidebarCollapsed, setSidebarCollapsed, selectedPark, setShowCreateWorkOrderModal } = useApp();
+  const [mobileOpen, setMobileOpen] = React.useState(false);
 
-  const role = user?.role || 'engineer';
+  const role = (user?.role || 'engineer') as 'admin' | 'supervisor' | 'engineer' | 'client';
   const filteredItems = navItems.filter(item => item.roles.includes(role));
 
-  const handleNavigate = (view: ActiveView) => {
-    setActiveView(view);
+  const handleNavigate = (path: string) => {
+    navigate(path);
     setMobileOpen(false);
   };
 
@@ -121,11 +124,11 @@ export const Sidebar: React.FC = () => {
         <nav className="flex-1 min-h-0 overflow-y-auto py-3 px-2 space-y-1 scroll-smooth scrollbar-thin scrollbar-thumb-primary-900/40 scrollbar-track-transparent">
           {filteredItems.map(item => {
             const Icon = item.icon;
-            const isActive = activeView === item.id;
+            const isActive = location.pathname === item.path;
             return (
               <button
-                key={item.id}
-                onClick={() => handleNavigate(item.id)}
+                key={item.path}
+                onClick={() => handleNavigate(item.path)}
                 className={`
                   w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors
                   ${isActive
@@ -151,7 +154,7 @@ export const Sidebar: React.FC = () => {
             <div className="bg-primary-900/50 rounded-xl p-3 mb-2">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-full bg-secondary-500/20 flex items-center justify-center text-secondary-400 font-bold text-sm">
-                  {user.name.split(' ').map(n => n[0]).join('')}
+                  {user.name.split(' ').map((n: string) => n[0]).join('')}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-white truncate">{user.name}</p>
@@ -162,7 +165,7 @@ export const Sidebar: React.FC = () => {
           )}
           <div className="flex items-center gap-1">
             <button
-              onClick={() => handleNavigate('settings')}
+              onClick={() => handleNavigate('/settings')}
               className={`
                 flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-medium
                 text-slate-400 hover:text-white hover:bg-primary-900 transition-colors
