@@ -1,242 +1,133 @@
-import React from 'react';
-import { useApp } from '../../context/AppContext';
-import { mockReports, mockFindings, mockWorkOrders } from '../../data/mockData';
+import React, { useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { KpiCard } from '../common/KpiCard';
 import {
-  Award,
-  ShieldCheck,
-  Download,
+  ClipboardList,
   CheckCircle2,
+  FileBadge,
   AlertCircle,
-  AlertTriangle,
-  Calendar,
-  Clock,
-  Star,
+  Search,
+  Download,
+  Eye,
+  Share2
 } from 'lucide-react';
 
 export const ClientDashboard: React.FC = () => {
-  const { selectedPark, setNotification } = useApp();
-
-  if (!selectedPark) {
-    return (
-      <div className="max-w-7xl mx-auto px-4 py-6">
-        <p className="text-sm text-slate-500">Loading park data...</p>
-      </div>
-    );
-  }
-
-  const clientReports = mockReports.filter(r => r.parkId === selectedPark.id);
-  const clientFindings = mockFindings.filter(f => f.parkId === selectedPark.id);
-  const clientWorkOrders = mockWorkOrders.filter(w => w.parkId === selectedPark.id);
-
-  const activeCertificates = clientReports.filter(r => r.supervisorApproved);
-  const pendingWorkOrders = clientWorkOrders.filter(w => w.status === 'open' || w.status === 'assigned');
-
-  const handleDownload = (reportNumber?: string) => {
-    setNotification(`Downloading report ${reportNumber || 'N/A'}...`);
+  const { user } = useAuth();
+  const [searchTerm, setSearchTerm] = useState('');
+  
+  const greeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 18) return 'Good afternoon';
+    return 'Good evening';
   };
 
-  const handleApproveWorkOrder = (jobId: string) => {
-    setNotification(`Work Order ${jobId} approved by Client! Scheduled for maintenance.`);
-  };
+  const certificates = [
+    { id: 'CERT-2026-089', equipment: 'Tower Crane TC-204', date: 'Oct 12, 2026', status: 'Valid' },
+    { id: 'CERT-2026-088', equipment: 'Roller Coaster R-01', date: 'Sep 24, 2026', status: 'Valid' },
+    { id: 'CERT-2026-087', equipment: 'Scaffolding S-99', date: 'Aug 05, 2026', status: 'Expiring Soon' },
+  ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
-      {/* Client Welcome Banner */}
-      <div className="glass-panel p-6 rounded-2xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-8 animate-fade-in-up">
+      
+      {/* Header */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div>
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-1">
-            <Award className="w-4 h-4" /> Client Compliance Portal
-          </div>
-          <h1 className="text-2xl font-extrabold text-white">
-            {selectedPark.name} — Safety & Compliance
-          </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Official inspection certificates, downloadable PDF reports & maintenance approvals.
+          <h1 className="text-3xl font-bold text-leg-navy tracking-tight">{greeting()}, {user?.name || 'Client'}</h1>
+          <p className="text-leg-slate-500 mt-2 max-w-2xl text-sm leading-relaxed">
+            Welcome to your client portal. Access your inspection reports and manage your certificates.
           </p>
         </div>
-
-        {/* Safety Score Badge */}
-        <div className="bg-gradient-to-r from-emerald-500/20 to-teal-500/20 border border-emerald-500/30 p-4 rounded-2xl flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-emerald-500 text-slate-950 flex items-center justify-center font-extrabold text-2xl shadow-lg">
-            98%
-          </div>
-          <div>
-            <span className="text-xs font-bold text-emerald-400 block uppercase">Overall Safety Score</span>
-            <span className="text-[11px] text-slate-300 font-medium">ASTM F24 Compliant • Valid thru 2027</span>
-          </div>
-        </div>
       </div>
 
-      {/* Stats Overview */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="glass-panel p-4 rounded-2xl border border-slate-800 space-y-1">
-          <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-teal-400" /> Active Certificates
-          </span>
-          <p className="text-2xl font-extrabold text-white">{activeCertificates.length}</p>
-          <p className="text-[10px] text-slate-400">Certified rides</p>
-        </div>
-        <div className="glass-panel p-4 rounded-2xl border border-slate-800 space-y-1">
-          <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider flex items-center gap-1">
-            <AlertCircle className="w-3.5 h-3.5 text-amber-400" /> Pending Work Orders
-          </span>
-          <p className="text-2xl font-extrabold text-amber-400">{pendingWorkOrders.length}</p>
-          <p className="text-[10px] text-amber-300">Awaiting approval</p>
-        </div>
-        <div className="glass-panel p-4 rounded-2xl border border-slate-800 space-y-1">
-          <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider flex items-center gap-1">
-            <AlertTriangle className="w-3.5 h-3.5 text-rose-400" /> Open Findings
-          </span>
-          <p className="text-2xl font-extrabold text-rose-400">{clientFindings.length}</p>
-          <p className="text-[10px] text-rose-300">Require attention</p>
-        </div>
-        <div className="glass-panel p-4 rounded-2xl border border-slate-800 space-y-1">
-          <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider flex items-center gap-1">
-            <Star className="w-3.5 h-3.5 text-amber-400" /> Compliance Score
-          </span>
-          <p className="text-2xl font-extrabold text-amber-400">A+</p>
-          <p className="text-[10px] text-slate-400">ISO 9001 Certified</p>
-        </div>
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <KpiCard title="Active Inspections" value="3" icon={ClipboardList} />
+        <KpiCard title="Completed" value="124" icon={CheckCircle2} />
+        <KpiCard title="Certificates" value="118" icon={FileBadge} />
+        <KpiCard title="Expiring Soon" value="2" icon={AlertCircle} trend={1} trendLabel="action needed" />
       </div>
 
-      {/* Active Certificates Grid */}
-      <div className="space-y-4">
-        <h3 className="text-base font-extrabold text-white flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-teal-400" /> Active Operating Safety Certificates
-        </h3>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {activeCertificates.length > 0 ? (
-            activeCertificates.map(rep => (
-              <div
-                key={rep.id}
-                className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-4 hover:border-emerald-500/40 transition"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] text-teal-400 font-bold bg-teal-500/10 px-2 py-0.5 rounded border border-teal-500/20">
-                    {rep.reportNumber}
-                  </span>
-                  <span className="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" /> Certified
-                  </span>
-                </div>
-
-                <div>
-                  <h4 className="text-base font-extrabold text-white">{rep.rideName}</h4>
-                  <p className="text-xs text-slate-400 mt-0.5">Inspected by {rep.engineerName}</p>
-                </div>
-
-                <div className="bg-slate-900/60 p-3 rounded-xl border border-slate-800 text-xs space-y-1">
-                  <div className="flex justify-between text-slate-300">
-                    <span>Inspection Date:</span>
-                    <span className="font-semibold text-slate-100">{rep.inspectionDate}</span>
-                  </div>
-                  <div className="flex justify-between text-slate-300">
-                    <span>Supervisor Seal:</span>
-                    <span className="font-semibold text-teal-300">{rep.supervisorName || 'Marcus Vance'}</span>
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => handleDownload(rep.reportNumber)}
-                  className="w-full py-2.5 bg-gradient-to-r from-teal-500 to-teal-600 hover:from-teal-400 hover:to-teal-500 text-slate-950 font-bold rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg shadow-teal-500/20 transition"
-                >
-                  <Download className="w-4 h-4" /> Download Official PDF Report
-                </button>
+      {/* Certificate Center */}
+      <div className="card glass-panel overflow-hidden border-leg-teal/20">
+        
+        <div className="bg-leg-navy p-6 md:p-8 text-white relative">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-leg-teal/20 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none" />
+          
+          <div className="relative z-10 max-w-3xl">
+            <h2 className="text-2xl font-bold mb-2 flex items-center gap-2">
+              <FileBadge className="w-6 h-6 text-leg-teal" /> Certificate Center
+            </h2>
+            <p className="text-leg-slate-300 text-sm mb-6">
+              Search, verify, and download your compliance certificates instantly.
+            </p>
+            
+            <div className="relative max-w-xl">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <Search className="w-5 h-5 text-leg-slate-400" />
               </div>
-            ))
-          ) : (
-            <div className="glass-panel p-8 rounded-2xl text-center text-slate-400 text-xs md:col-span-3">
-              No active certificates yet. Inspections must be completed and approved first.
+              <input
+                type="text"
+                placeholder="Search by certificate number or equipment..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-leg-teal focus:ring-1 focus:ring-leg-teal transition-all shadow-inner"
+              />
             </div>
-          )}
+          </div>
         </div>
-      </div>
 
-      {/* Pending Work Orders */}
-      <div className="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
-        <h3 className="text-base font-extrabold text-white flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 text-amber-400" /> Pending Work Order Approvals
-        </h3>
-
-        {pendingWorkOrders.length > 0 ? (
-          <div className="space-y-3">
-            {pendingWorkOrders.map(wo => (
-              <div
-                key={wo.id}
-                className="bg-slate-900/80 p-4 rounded-xl border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-              >
-                <div className="space-y-1">
-                  <span className="font-bold text-white text-sm">{wo.jobId} — {wo.rideName}</span>
-                  <p className="text-xs text-slate-400">{wo.parkName} • {wo.description}</p>
-                  <div className="flex items-center gap-4 text-[10px] text-slate-400">
-                    <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> Est: {wo.estimatedHours}h</span>
-                    <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> Target: {wo.targetDate}</span>
-                    <span className={`px-2 py-0.5 rounded-full border ${wo.priority === 'critical' || wo.priority === 'high' ? 'bg-amber-500/20 text-amber-400 border-amber-500/30' : 'bg-slate-700 text-slate-300 border-slate-600'}`}>
-                      {wo.priority.toUpperCase()}
-                    </span>
-                  </div>
-                </div>
-                <button
-                  onClick={() => handleApproveWorkOrder(wo.jobId)}
-                  className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-1 shadow-md transition whitespace-nowrap"
-                >
-                  <CheckCircle2 className="w-4 h-4" /> Approve & Budget
-                </button>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="text-center text-slate-400 text-xs py-4">
-            No pending work orders requiring your approval at this time.
-          </div>
-        )}
-      </div>
-
-      {/* Maintenance History */}
-      <div className="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
-        <h3 className="text-base font-extrabold text-white flex items-center gap-2">
-          <Clock className="w-5 h-5 text-teal-400" /> Maintenance History
-        </h3>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-900/90 text-slate-400 border-b border-slate-800 uppercase font-mono text-[10px]">
+        <div className="p-0">
+          <table className="w-full text-left text-sm whitespace-nowrap">
+            <thead className="bg-leg-slate-50 border-b border-leg-slate-200">
               <tr>
-                <th className="p-3">Date</th>
-                <th className="p-3">Ride</th>
-                <th className="p-3">Type</th>
-                <th className="p-3">Engineer</th>
-                <th className="p-3 text-right">Report</th>
+                <th className="px-6 py-4 font-semibold text-leg-slate-500 uppercase tracking-wider text-xs">Certificate No.</th>
+                <th className="px-6 py-4 font-semibold text-leg-slate-500 uppercase tracking-wider text-xs">Equipment</th>
+                <th className="px-6 py-4 font-semibold text-leg-slate-500 uppercase tracking-wider text-xs">Expiry Date</th>
+                <th className="px-6 py-4 font-semibold text-leg-slate-500 uppercase tracking-wider text-xs">Status</th>
+                <th className="px-6 py-4 font-semibold text-leg-slate-500 uppercase tracking-wider text-xs text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
-              {clientReports.length > 0 ? (
-                clientReports.map(rep => (
-                  <tr key={rep.id} className="hover:bg-slate-900/40 transition">
-                    <td className="p-3 text-slate-300">{rep.inspectionDate}</td>
-                    <td className="p-3 font-bold text-white">{rep.rideName}</td>
-                    <td className="p-3 text-slate-400">Inspection</td>
-                    <td className="p-3 text-slate-400">{rep.engineerName}</td>
-                    <td className="p-3 text-right">
-                      <button
-                        onClick={() => handleDownload(rep.reportNumber)}
-                        className="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-teal-300 font-semibold rounded-lg border border-slate-700 text-xs inline-flex items-center gap-1 transition"
-                      >
-                        <Download className="w-3.5 h-3.5 text-teal-400" /> PDF
+            <tbody className="divide-y divide-leg-slate-100">
+              {certificates.map((cert) => (
+                <tr key={cert.id} className="hover:bg-leg-slate-50/50 transition-colors group">
+                  <td className="px-6 py-4 font-medium text-leg-navy">{cert.id}</td>
+                  <td className="px-6 py-4 text-leg-slate-600">{cert.equipment}</td>
+                  <td className="px-6 py-4 text-leg-slate-600">{cert.date}</td>
+                  <td className="px-6 py-4">
+                    <span className={`inline-flex items-center px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider ${
+                      cert.status === 'Valid' ? 'bg-leg-success/10 text-leg-success' : 'bg-leg-warning/10 text-leg-warning'
+                    }`}>
+                      {cert.status}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 text-right">
+                    <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button className="p-1.5 text-leg-slate-400 hover:text-leg-teal hover:bg-leg-teal/10 rounded transition-colors" title="View">
+                        <Eye className="w-4 h-4" />
                       </button>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={5} className="p-6 text-center text-slate-400 text-xs">
-                    No maintenance history available yet.
+                      <button className="p-1.5 text-leg-slate-400 hover:text-leg-navy hover:bg-leg-slate-100 rounded transition-colors" title="Download PDF">
+                        <Download className="w-4 h-4" />
+                      </button>
+                      <button className="p-1.5 text-leg-slate-400 hover:text-leg-navy hover:bg-leg-slate-100 rounded transition-colors" title="Share">
+                        <Share2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
-              )}
+              ))}
             </tbody>
           </table>
+          
+          <div className="p-4 border-t border-leg-slate-100 text-center">
+            <button className="text-sm font-semibold text-leg-teal hover:text-leg-navy transition-colors">
+              View All Certificates
+            </button>
+          </div>
         </div>
+        
       </div>
     </div>
   );

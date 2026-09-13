@@ -1,238 +1,119 @@
-import React, { useState } from 'react';
-import { useApp } from '../../context/AppContext';
+import React from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { mockWorkOrders, mockFindings } from '../../data/mockData';
+import { KpiCard } from '../common/KpiCard';
 import {
-  Smartphone,
   ClipboardList,
-  AlertTriangle,
   CheckCircle2,
-  Clock,
+  FileEdit,
+  WifiOff,
   MapPin,
+  Clock,
   Play,
-  Zap,
+  Calendar
 } from 'lucide-react';
 
 export const EngineerDashboard: React.FC = () => {
-  const { user: _authUser } = useAuth();
-  const { setActiveView, setSelectedRide, setNotification } = useApp();
-
-  const [activeFilter, setActiveFilter] = useState<'all' | 'critical' | 'today'>('all');
-
-  const engineerWorkOrders = mockWorkOrders.filter(wo => wo.engineerId === 'eng-1');
-  const criticalFindings = mockFindings.filter(f => f.severity === 'critical');
-  const today = new Date().toISOString().slice(0, 10);
-
-  const getPriorityColor = (priority: string) => {
-    switch (priority) {
-      case 'critical': return 'bg-rose-500/20 text-rose-400 border-rose-500/30';
-      case 'high': return 'bg-amber-500/20 text-amber-400 border-amber-500/30';
-      case 'medium': return 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30';
-      case 'low': return 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30';
-      default: return 'bg-slate-500/20 text-slate-400 border-slate-500/30';
-    }
+  const { user } = useAuth();
+  
+  const greeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 18) return 'Good afternoon';
+    return 'Good evening';
   };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'assigned': return 'bg-blue-500/20 text-blue-400 border-blue-500/30';
-      case 'in_progress': return 'bg-teal-500/20 text-teal-400 border-teal-500/30';
-      case 'open': return 'bg-amber-500/20 text-amber-400 border-amber-500/30';
-      case 'completed': return 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30';
-      default: return 'bg-slate-500/20 text-slate-400 border-slate-500/30';
-    }
-  };
-
-  const handleStartInspection = (rideId: string) => {
-    const ride = mockWorkOrders.find(w => w.rideId === rideId);
-    if (ride) {
-      setSelectedRide({ id: ride.rideId, parkId: '', parkName: ride.parkName, name: ride.rideName } as any);
-      setActiveView('engineer');
-      setNotification(`Starting inspection for ${ride.rideName}...`);
-    }
-  };
-
-  const filteredJobs = engineerWorkOrders.filter(wo => {
-    if (activeFilter === 'critical') return wo.priority === 'critical' || wo.priority === 'high';
-    if (activeFilter === 'today') return wo.targetDate === today;
-    return true;
-  });
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
-      {/* Greeting Header */}
-      <div className="glass-panel p-6 rounded-2xl border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-500 to-primary-800 flex items-center justify-center text-white font-extrabold text-lg shadow-lg">
-            AC
-          </div>
-          <div>
-            <div className="flex items-center gap-2 text-teal-400 text-xs font-bold uppercase tracking-wider">
-              <Smartphone className="w-4 h-4" /> Mobile Field App
+    <div className="space-y-6 md:space-y-8 animate-fade-in-up pb-20 md:pb-6">
+      
+      {/* Header */}
+      <div className="flex flex-col gap-2">
+        <h1 className="text-2xl md:text-3xl font-bold text-leg-navy tracking-tight">{greeting()}, {user?.name || 'Engineer'}</h1>
+        <p className="text-leg-slate-500 text-sm font-medium flex items-center gap-2">
+          <Calendar className="w-4 h-4 text-leg-teal" /> Today's Work
+        </p>
+      </div>
+
+      {/* Next Inspection Hero Card (Mobile-First Focus) */}
+      <div className="card glass-panel bg-gradient-to-br from-leg-navy to-leg-blue-dark border-none shadow-glass text-white overflow-hidden relative group">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none" />
+        
+        <div className="p-5 md:p-8 relative z-10 flex flex-col md:flex-row gap-6 md:items-center justify-between">
+          <div className="space-y-4 flex-1">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-leg-teal/20 text-leg-teal border border-leg-teal/30 text-[10px] font-bold uppercase tracking-wider">
+              <span className="w-1.5 h-1.5 rounded-full bg-leg-teal animate-pulse" />
+              Next Inspection
             </div>
-            <h1 className="text-xl font-extrabold text-white">Good Morning, Alex</h1>
-            <p className="text-xs text-slate-400">You have {engineerWorkOrders.length} inspections scheduled today</p>
+            
+            <div>
+              <h2 className="text-2xl md:text-3xl font-bold tracking-tight mb-1">Tower Crane TC-204</h2>
+              <p className="text-leg-slate-200 font-medium text-sm">Alton Kingdom Theme Park</p>
+            </div>
+
+            <div className="flex flex-wrap gap-4 pt-2">
+              <div className="flex items-center gap-2 text-sm">
+                <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
+                  <Clock className="w-4 h-4 text-leg-teal" />
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-[10px] text-leg-slate-300 font-medium uppercase tracking-wider">Time</span>
+                  <span className="font-bold">09:30 AM</span>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 text-sm">
+                <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
+                  <MapPin className="w-4 h-4 text-leg-teal" />
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-[10px] text-leg-slate-300 font-medium uppercase tracking-wider">Location</span>
+                  <span className="font-bold">Zone A</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="w-full md:w-auto mt-2 md:mt-0">
+            <button className="w-full md:w-auto btn bg-leg-teal hover:bg-leg-teal/90 text-white border border-leg-teal/50 shadow-lg shadow-leg-teal/20 py-3 px-6 rounded-xl text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-2 group-hover:scale-[1.02] transition-transform">
+              Start Inspection
+              <Play className="w-4 h-4 fill-white" />
+            </button>
           </div>
         </div>
-
-        <button
-          onClick={() => setActiveView('engineer')}
-          className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-teal-500 to-primary-800 hover:brightness-110 text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2 shadow-lg transition"
-        >
-          <Play className="w-4 h-4" /> Start Inspection
-        </button>
       </div>
 
-      {/* Quick Stats */}
-      <div className="grid grid-cols-3 gap-3">
-        <div className="glass-panel p-4 rounded-2xl border border-slate-800 text-center space-y-1">
-          <Clock className="w-5 h-5 text-teal-400 mx-auto" />
-          <p className="text-xl font-extrabold text-white">{engineerWorkOrders.filter(w => w.status === 'assigned').length}</p>
-          <p className="text-[10px] text-slate-400 uppercase font-bold">Assigned</p>
-        </div>
-        <div className="glass-panel p-4 rounded-2xl border border-slate-800 text-center space-y-1">
-          <AlertTriangle className="w-5 h-5 text-amber-400 mx-auto" />
-          <p className="text-xl font-extrabold text-amber-400">{criticalFindings.length}</p>
-          <p className="text-[10px] text-slate-400 uppercase font-bold">Critical</p>
-        </div>
-        <div className="glass-panel p-4 rounded-2xl border border-slate-800 text-center space-y-1">
-          <CheckCircle2 className="w-5 h-5 text-emerald-400 mx-auto" />
-          <p className="text-xl font-extrabold text-emerald-400">{engineerWorkOrders.filter(w => w.status === 'completed').length}</p>
-          <p className="text-[10px] text-slate-400 uppercase font-bold">Completed</p>
-        </div>
+      {/* Stats Grid */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+        <KpiCard title="Pending" value="4" icon={ClipboardList} className="!p-4" />
+        <KpiCard title="Completed" value="2" icon={CheckCircle2} className="!p-4" />
+        <KpiCard title="Drafts" value="1" icon={FileEdit} className="!p-4" />
+        <KpiCard title="Offline Sync" value="3" icon={WifiOff} className="!p-4" trend={3} trendLabel="ready" />
       </div>
 
-      {/* Critical Findings Alerts */}
-      {criticalFindings.length > 0 && (
+      {/* Upcoming Work List */}
+      <div className="card p-5 glass-panel">
+        <div className="flex justify-between items-center mb-4">
+          <h3 className="text-base font-bold text-leg-navy">Later Today</h3>
+        </div>
+        
         <div className="space-y-3">
-          <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
-            <Zap className="w-4 h-4 text-rose-400" /> Critical Findings Alerts ({criticalFindings.length})
-          </h3>
-          {criticalFindings.map(finding => (
-            <div
-              key={finding.id}
-              className="glass-panel p-4 rounded-2xl border border-rose-500/30 bg-rose-500/5 space-y-2 animate-pulse-slow"
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <span className="font-mono text-[11px] text-rose-400 font-bold">{finding.findingNumber}</span>
-                  <h4 className="text-sm font-extrabold text-white">{finding.rideName}</h4>
-                </div>
-                <span className="bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[10px] font-bold px-2.5 py-1 rounded-full">
-                  CRITICAL
-                </span>
+          {[
+            { id: 1, time: '11:00 AM', title: 'Roller Coaster R-01', location: 'Zone C' },
+            { id: 2, time: '02:15 PM', title: 'Scaffolding S-99', location: 'Zone B' },
+            { id: 3, time: '04:00 PM', title: 'Water Slide WS-2', location: 'Aqua Loop' },
+          ].map(item => (
+            <div key={item.id} className="flex items-center gap-3 p-3 rounded-xl border border-leg-slate-200 hover:border-leg-teal hover:bg-leg-slate-50 transition-colors cursor-pointer">
+              <div className="w-12 h-12 rounded-lg bg-leg-slate-100 flex flex-col items-center justify-center shrink-0">
+                <span className="text-xs font-bold text-leg-navy leading-none">{item.time.split(' ')[0]}</span>
+                <span className="text-[9px] font-bold text-leg-slate-500">{item.time.split(' ')[1]}</span>
               </div>
-              <p className="text-xs text-slate-300">{finding.description}</p>
-              <div className="flex items-center justify-between text-[10px] text-slate-400">
-                <span>Target: {finding.targetDate}</span>
-                <button
-                  onClick={() => setActiveView('engineer')}
-                  className="px-3 py-1.5 bg-rose-500 hover:bg-rose-400 text-white font-bold rounded-lg text-xs transition"
-                >
-                  Take Action
-                </button>
+              <div className="flex-1 min-w-0">
+                <h4 className="text-sm font-bold text-leg-navy truncate">{item.title}</h4>
+                <p className="text-xs text-leg-slate-500 font-medium truncate mt-0.5">{item.location}</p>
               </div>
             </div>
           ))}
         </div>
-      )}
-
-      {/* Filter Tabs */}
-      <div className="flex items-center gap-2 bg-slate-900/60 p-1 rounded-2xl border border-slate-800 w-fit">
-        {[
-          { id: 'all', label: 'All Jobs' },
-          { id: 'critical', label: 'High Priority' },
-          { id: 'today', label: 'Today' },
-        ].map(filter => (
-          <button
-            key={filter.id}
-            onClick={() => setActiveFilter(filter.id as typeof activeFilter)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
-              activeFilter === filter.id
-                ? 'bg-teal-500 text-slate-950 shadow'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            {filter.label}
-          </button>
-        ))}
       </div>
-
-      {/* Today's Schedule Cards */}
-      <div className="space-y-4">
-        <h3 className="text-base font-extrabold text-white flex items-center gap-2">
-          <ClipboardList className="w-4 h-4 text-teal-400" /> Today's Schedule
-        </h3>
-
-        {filteredJobs.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {filteredJobs.map(job => (
-              <div
-                key={job.id}
-                className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-4 hover:border-teal-500/40 transition"
-              >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <span className="font-mono text-[11px] text-teal-400 font-bold">{job.jobId}</span>
-                    <h4 className="text-base font-extrabold text-white">{job.rideName}</h4>
-                    <p className="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
-                      <MapPin className="w-3 h-3" /> {job.parkName}
-                    </p>
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full border ${getPriorityColor(job.priority)}`}>
-                      {job.priority.toUpperCase()}
-                    </span>
-                    <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full border ${getStatusColor(job.status)}`}>
-                      {job.status.replace('_', ' ')}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="bg-slate-900/60 p-3 rounded-xl border border-slate-800 text-xs space-y-2">
-                  <div className="flex items-center justify-between text-slate-300">
-                    <span className="text-slate-400">Inspection Type:</span>
-                    <span className="font-semibold text-slate-100">Safety Checklist Audit</span>
-                  </div>
-                  <div className="flex items-center justify-between text-slate-300">
-                    <span className="text-slate-400">Scheduled Time:</span>
-                    <span className="font-semibold text-slate-100">08:30 AM</span>
-                  </div>
-                  <div className="flex items-center justify-between text-slate-300">
-                    <span className="text-slate-400">Est. Duration:</span>
-                    <span className="font-semibold text-slate-100">{job.estimatedHours}h</span>
-                  </div>
-                  <div className="flex items-center justify-between text-slate-300">
-                    <span className="text-slate-400">Target Date:</span>
-                    <span className="font-semibold text-slate-100">{job.targetDate}</span>
-                  </div>
-                </div>
-
-                {job.partsRequired.length > 0 && (
-                  <div className="flex flex-wrap gap-1">
-                    {job.partsRequired.map((part, idx) => (
-                      <span key={idx} className="bg-slate-800 text-slate-300 px-2 py-0.5 rounded text-[10px] border border-slate-700">
-                        {part}
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                <button
-                  onClick={() => handleStartInspection(job.rideId)}
-                  className="w-full py-2.5 bg-gradient-to-r from-teal-500 to-primary-800 hover:brightness-110 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg transition"
-                >
-                  <Play className="w-3.5 h-3.5" /> Start Inspection
-                </button>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="glass-panel p-8 rounded-2xl text-center text-slate-400 text-xs">
-            No jobs match the current filter.
-          </div>
-        )}
-      </div>
+      
     </div>
   );
 };

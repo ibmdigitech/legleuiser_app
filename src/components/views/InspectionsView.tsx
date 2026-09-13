@@ -1,329 +1,258 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Inspection, InspectionStatus } from '../../types';
+import { SignatureModal } from '../modals/SignatureModal';
 import {
-  Search,
-  Plus,
-  Eye,
-  Play,
-  Filter,
-  Calendar,
-  MapPin,
-  User,
-  ChevronDown,
-  ClipboardList,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
+  Camera,
+  Mic,
+  MessageSquare,
+  Save,
+  Send,
+  Wrench,
+  Zap,
+  Activity,
+  Droplets,
+  ShieldAlert,
+  Server,
+  PenLine,
 } from 'lucide-react';
 
+const CATEGORIES = [
+  { id: 'mechanical', name: 'Mechanical Systems', icon: Wrench, count: 6 },
+  { id: 'electrical', name: 'Electrical & Power', icon: Zap, count: 5 },
+  { id: 'structural', name: 'Structural Integrity', icon: Activity, count: 4 },
+  { id: 'hydraulic', name: 'Hydraulics & Pneumatics', icon: Droplets, count: 3 },
+  { id: 'sensors', name: 'Sensors & Limits', icon: Activity, count: 3 },
+  { id: 'plc', name: 'PLC & Control Systems', icon: Server, count: 2 },
+  { id: 'safety', name: 'Emergency & Restraints', icon: ShieldAlert, count: 4 },
+];
+
 export const InspectionsView: React.FC = () => {
-  const { inspections, parks, rides, setSelectedInspection, setActiveView, setNotification } = useApp();
+  const { setNotification } = useApp();
+  const [activeCategory, setActiveCategory] = useState('mechanical');
+  const [showSignatureModal, setShowSignatureModal] = useState(false);
+  const [isSigned, setIsSigned] = useState(false);
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [parkFilter, setParkFilter] = useState<string>('all');
-  const [rideFilter, setRideFilter] = useState<string>('all');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [engineerFilter, setEngineerFilter] = useState<string>('all');
-  const [dateFrom, setDateFrom] = useState<string>('');
-  const [dateTo, setDateTo] = useState<string>('');
-
-  const getStatusBadge = (status: InspectionStatus) => {
-    switch (status) {
-      case 'assigned':
-        return 'bg-blue-50 text-blue-700 border-blue-200';
-      case 'started':
-        return 'bg-indigo-50 text-indigo-700 border-indigo-200';
-      case 'in_progress':
-        return 'bg-teal-50 text-teal-700 border-teal-200';
-      case 'submitted':
-        return 'bg-purple-50 text-purple-700 border-purple-200';
-      case 'review':
-        return 'bg-amber-50 text-amber-700 border-amber-200';
-      case 'approved':
-        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-      case 'rejected':
-        return 'bg-red-50 text-red-700 border-red-200';
-      case 'closed':
-        return 'bg-slate-100 text-slate-600 border-slate-200';
-      default:
-        return 'bg-slate-100 text-slate-600 border-slate-200';
-    }
+  const handleSignSave = (_eng: string, _cust: string) => {
+    setIsSigned(true);
+    setNotification('Inspection certified! Digital signatures captured and report finalized.');
   };
-
-  const getOverallResultBadge = (result: string) => {
-    switch (result) {
-      case 'passed':
-        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-      case 'passed_with_findings':
-        return 'bg-amber-50 text-amber-700 border-amber-200';
-      case 'failed':
-        return 'bg-red-50 text-red-700 border-red-200';
-      default:
-        return 'bg-slate-100 text-slate-600 border-slate-200';
-    }
-  };
-
-  const getOverallResultLabel = (result: string) => {
-    switch (result) {
-      case 'passed':
-        return 'Passed';
-      case 'passed_with_findings':
-        return 'Passed w/ Findings';
-      case 'failed':
-        return 'Failed';
-      default:
-        return result;
-    }
-  };
-
-  const getStatusLabel = (status: InspectionStatus) => {
-    return status
-      .replace(/_/g, ' ')
-      .replace(/\b\w/g, l => l.toUpperCase());
-  };
-
-  const uniqueEngineers = useMemo(() => {
-    const engineers = new Set(inspections.map(i => i.engineerName));
-    return Array.from(engineers);
-  }, [inspections]);
-
-  const filteredInspections = useMemo(() => {
-    return inspections.filter(inspection => {
-      const matchesSearch =
-        inspection.inspectionNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        inspection.parkName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        inspection.rideName.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesPark = parkFilter === 'all' || inspection.parkId === parkFilter;
-      const matchesRide = rideFilter === 'all' || inspection.rideId === rideFilter;
-      const matchesStatus = statusFilter === 'all' || inspection.status === statusFilter;
-      const matchesEngineer = engineerFilter === 'all' || inspection.engineerName === engineerFilter;
-      const matchesDateFrom = !dateFrom || inspection.scheduledDate >= dateFrom;
-      const matchesDateTo = !dateTo || inspection.scheduledDate <= dateTo;
-      return (
-        matchesSearch &&
-        matchesPark &&
-        matchesRide &&
-        matchesStatus &&
-        matchesEngineer &&
-        matchesDateFrom &&
-        matchesDateTo
-      );
-    });
-  }, [inspections, searchQuery, parkFilter, rideFilter, statusFilter, engineerFilter, dateFrom, dateTo]);
-
-  const handleViewDetails = (inspection: Inspection) => {
-    setSelectedInspection(inspection);
-    setActiveView('inspections');
-    setNotification(`Viewing inspection ${inspection.inspectionNumber}`);
-  };
-
-  const handleStartInspection = () => {
-    setNotification('New inspection started. Select a ride to begin.');
-  };
+  
+  const checklistItems = [
+    { id: 'M-1', cat: 'mechanical', title: 'Main Drive Motor Assembly', type: 'boolean', required: true },
+    { id: 'M-2', cat: 'mechanical', title: 'Gearbox Oil Levels & Seals', type: 'measurement', expected: '85-95%', unit: '%' },
+    { id: 'M-3', cat: 'mechanical', title: 'Primary Bearing Vibration', type: 'measurement', expected: '< 4.5 mm/s', unit: 'mm/s' },
+    { id: 'M-4', cat: 'mechanical', title: 'Brake Pad Thickness', type: 'measurement', expected: '> 12mm', unit: 'mm' },
+    { id: 'E-1', cat: 'electrical', title: 'Main Busbar Connections', type: 'boolean', required: true },
+    { id: 'E-2', cat: 'electrical', title: 'Emergency Stop Circuit Continuity', type: 'boolean', required: true },
+  ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <div className="flex flex-col h-full overflow-hidden animate-fade-in-up">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="shrink-0 bg-white border-b border-leg-slate-200 p-4 lg:px-6 flex flex-col md:flex-row justify-between md:items-center gap-4 z-20 shadow-sm">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">Inspections</h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Manage and track ride safety inspections
-          </p>
+          <div className="flex items-center gap-3 mb-1">
+            <span className="bg-leg-teal/10 text-leg-teal px-2 py-1 rounded text-xs font-bold tracking-wider">INS-2026-00452</span>
+            <span className="bg-leg-warning/10 text-leg-warning px-2 py-1 rounded text-xs font-bold tracking-wider">IN PROGRESS</span>
+          </div>
+          <h1 className="text-xl font-bold text-leg-navy">Tower Crane TC-204 Inspection</h1>
+          <p className="text-xs text-leg-slate-500 font-medium mt-0.5">Alton Kingdom • Engineer: Alex Carter</p>
         </div>
-        <button
-          onClick={handleStartInspection}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-primary-800 hover:bg-primary-700 text-white font-semibold rounded-xl shadow-sm transition text-sm"
-        >
-          <Plus className="w-4 h-4" />
-          Start New Inspection
-        </button>
-      </div>
-
-      {/* Filters */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
-        <div className="flex items-center gap-2 mb-3">
-          <Filter className="w-4 h-4 text-slate-400" />
-          <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">Filters</span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Search inspections..."
-              className="w-full pl-9 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-800/20 focus:border-primary-800"
-            />
-          </div>
-          <div className="relative">
-            <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <select
-              value={parkFilter}
-              onChange={e => setParkFilter(e.target.value)}
-              className="w-full pl-9 pr-8 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-800/20 focus:border-primary-800 appearance-none bg-white"
-            >
-              <option value="all">All Parks</option>
-              {parks.map(park => (
-                <option key={park.id} value={park.id}>{park.name}</option>
-              ))}
-            </select>
-            <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
-          <div className="relative">
-            <select
-              value={rideFilter}
-              onChange={e => setRideFilter(e.target.value)}
-              className="w-full pl-3 pr-8 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-800/20 focus:border-primary-800 appearance-none bg-white"
-            >
-              <option value="all">All Rides</option>
-              {rides.map(ride => (
-                <option key={ride.id} value={ride.id}>{ride.name}</option>
-              ))}
-            </select>
-            <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
-          <div className="relative">
-            <select
-              value={statusFilter}
-              onChange={e => setStatusFilter(e.target.value)}
-              className="w-full pl-3 pr-8 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-800/20 focus:border-primary-800 appearance-none bg-white"
-            >
-              <option value="all">All Status</option>
-              {(['assigned', 'started', 'in_progress', 'submitted', 'review', 'approved', 'rejected', 'closed'] as InspectionStatus[]).map(status => (
-                <option key={status} value={status}>{getStatusLabel(status)}</option>
-              ))}
-            </select>
-            <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-3">
-          <div className="relative">
-            <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <select
-              value={engineerFilter}
-              onChange={e => setEngineerFilter(e.target.value)}
-              className="w-full pl-9 pr-8 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-800/20 focus:border-primary-800 appearance-none bg-white"
-            >
-              <option value="all">All Engineers</option>
-              {uniqueEngineers.map(eng => (
-                <option key={eng} value={eng}>{eng}</option>
-              ))}
-            </select>
-            <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
-          <div className="relative">
-            <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="date"
-              value={dateFrom}
-              onChange={e => setDateFrom(e.target.value)}
-              className="w-full pl-9 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-800/20 focus:border-primary-800"
-            />
-          </div>
-          <div className="relative">
-            <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="date"
-              value={dateTo}
-              onChange={e => setDateTo(e.target.value)}
-              className="w-full pl-9 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-800/20 focus:border-primary-800"
-            />
-          </div>
-          <div className="flex items-center">
+        
+        <div className="flex items-center gap-3">
+          <button className="btn btn-secondary text-sm">
+            <Save className="w-4 h-4" /> Save Draft
+          </button>
+          {isSigned ? (
+            <div className="flex items-center gap-2 px-4 py-2 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-400 text-sm font-bold">
+              <CheckCircle2 className="w-4 h-4" /> Certified & Signed
+            </div>
+          ) : (
             <button
-              onClick={() => {
-                setSearchQuery('');
-                setParkFilter('all');
-                setRideFilter('all');
-                setStatusFilter('all');
-                setEngineerFilter('all');
-                setDateFrom('');
-                setDateTo('');
-              }}
-              className="px-4 py-2.5 border border-slate-200 hover:bg-slate-50 text-slate-600 font-semibold rounded-xl text-sm transition"
+              onClick={() => setShowSignatureModal(true)}
+              className="btn btn-primary text-sm bg-leg-success hover:bg-leg-success/90 shadow-leg-success/20 border-leg-success"
             >
-              Clear Filters
+              <Send className="w-4 h-4" /> Submit & Sign
             </button>
-          </div>
+          )}
         </div>
       </div>
 
-      {/* Inspections Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 border-b border-slate-200">
-              <tr>
-                <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Inspection #</th>
-                <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Park</th>
-                <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Ride</th>
-                <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Engineer</th>
-                <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Date</th>
-                <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Status</th>
-                <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Overall Result</th>
-                <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filteredInspections.map(inspection => (
-                <tr key={inspection.id} className="hover:bg-slate-50 transition">
-                  <td className="p-4">
-                    <span className="font-mono text-xs font-bold text-primary-800">{inspection.inspectionNumber}</span>
-                  </td>
-                  <td className="p-4">
-                    <div className="flex items-center gap-2">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                      <span className="text-slate-700 font-medium">{inspection.parkName}</span>
-                    </div>
-                  </td>
-                  <td className="p-4 text-slate-700 font-medium">{inspection.rideName}</td>
-                  <td className="p-4">
-                    <div className="flex items-center gap-2">
-                      <User className="w-3.5 h-3.5 text-slate-400" />
-                      <span className="text-slate-700">{inspection.engineerName}</span>
-                    </div>
-                  </td>
-                  <td className="p-4 text-slate-600 text-xs">{inspection.scheduledDate}</td>
-                  <td className="p-4">
-                    <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold border ${getStatusBadge(inspection.status)}`}>
-                      {getStatusLabel(inspection.status)}
-                    </span>
-                  </td>
-                  <td className="p-4">
-                    <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold border ${getOverallResultBadge(inspection.overallStatus)}`}>
-                      {getOverallResultLabel(inspection.overallStatus)}
-                    </span>
-                  </td>
-                  <td className="p-4 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <button
-                        onClick={() => handleViewDetails(inspection)}
-                        className="p-2 hover:bg-slate-100 rounded-lg transition"
-                        title="View Details"
-                      >
-                        <Eye className="w-4 h-4 text-slate-400 hover:text-primary-800" />
-                      </button>
-                      <button
-                        onClick={() => setNotification(`Starting inspection for ${inspection.rideName}...`)}
-                        className="p-2 hover:bg-slate-100 rounded-lg transition"
-                        title="Start Inspection"
-                      >
-                        <Play className="w-4 h-4 text-slate-400 hover:text-secondary-500" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {filteredInspections.length === 0 && (
-          <div className="text-center py-12">
-            <ClipboardList className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-            <p className="text-slate-500 font-medium">No inspections found matching your criteria</p>
+      <div className="flex-1 min-h-0 flex overflow-hidden bg-leg-slate-50">
+        
+        {/* LEFT: Navigation */}
+        <div className="w-64 shrink-0 bg-white border-r border-leg-slate-200 overflow-y-auto scrollbar-thin flex flex-col z-10 hidden md:flex">
+          <div className="p-4 border-b border-leg-slate-100">
+            <h3 className="text-xs font-bold text-leg-slate-500 uppercase tracking-wider">Checklist Categories</h3>
           </div>
-        )}
+          <div className="flex-1 p-2 space-y-1">
+            {CATEGORIES.map(cat => {
+              const Icon = cat.icon;
+              const isActive = activeCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => setActiveCategory(cat.id)}
+                  className={`w-full flex items-center justify-between p-3 rounded-lg transition-colors text-left ${
+                    isActive ? 'bg-leg-teal/10 text-leg-teal' : 'hover:bg-leg-slate-50 text-leg-slate-700'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <Icon className={`w-4 h-4 ${isActive ? 'text-leg-teal' : 'text-leg-slate-400'}`} />
+                    <span className="text-sm font-semibold">{cat.name}</span>
+                  </div>
+                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
+                    isActive ? 'bg-leg-teal/20' : 'bg-leg-slate-100 text-leg-slate-500'
+                  }`}>
+                    0/{cat.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* CENTER: Checklist Forms */}
+        <div className="flex-1 overflow-y-auto scrollbar-thin p-4 lg:p-8 bg-leg-slate-50/50">
+          <div className="max-w-4xl mx-auto space-y-6">
+            
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 rounded-xl bg-white border border-leg-slate-200 shadow-sm flex items-center justify-center">
+                <Wrench className="w-5 h-5 text-leg-navy" />
+              </div>
+              <h2 className="text-2xl font-bold text-leg-navy">Mechanical Systems</h2>
+            </div>
+
+            {checklistItems.filter(i => i.cat === activeCategory).map(item => (
+              <div key={item.id} className="card glass-panel p-5 border-l-4 border-l-leg-slate-300 hover:border-l-leg-teal transition-all">
+                <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-4">
+                  <div>
+                    <h3 className="text-base font-bold text-leg-navy flex items-center gap-2">
+                      <span className="text-xs text-leg-slate-400 bg-leg-slate-100 px-1.5 py-0.5 rounded">{item.id}</span>
+                      {item.title}
+                      {item.required && <span className="text-leg-danger">*</span>}
+                    </h3>
+                    <p className="text-xs text-leg-slate-500 mt-1">Verify condition and operational integrity.</p>
+                  </div>
+                  
+                  {/* Status Pills */}
+                  <div className="flex items-center gap-2 bg-leg-slate-50 p-1 rounded-lg border border-leg-slate-200">
+                    <button className="px-3 py-1.5 rounded text-xs font-bold text-leg-slate-500 hover:bg-leg-success hover:text-white transition-colors flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Pass
+                    </button>
+                    <button className="px-3 py-1.5 rounded text-xs font-bold text-leg-slate-500 hover:bg-leg-danger hover:text-white transition-colors flex items-center gap-1">
+                      <XCircle className="w-3.5 h-3.5" /> Fail
+                    </button>
+                    <button className="px-3 py-1.5 rounded text-xs font-bold text-leg-slate-500 hover:bg-leg-warning hover:text-white transition-colors flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5" /> Obs
+                    </button>
+                    <button className="px-3 py-1.5 rounded text-xs font-bold text-leg-slate-500 hover:bg-leg-slate-200 transition-colors">
+                      N/A
+                    </button>
+                  </div>
+                </div>
+
+                {item.type === 'measurement' && (
+                  <div className="flex items-center gap-4 mb-4 bg-white p-3 rounded-xl border border-leg-slate-100 shadow-inner">
+                    <div className="flex-1">
+                      <label className="text-[10px] font-bold text-leg-slate-400 uppercase tracking-wider block mb-1">Expected</label>
+                      <div className="text-sm font-semibold text-leg-slate-700">{item.expected}</div>
+                    </div>
+                    <div className="flex-1">
+                      <label className="text-[10px] font-bold text-leg-slate-400 uppercase tracking-wider block mb-1">Actual Measurement</label>
+                      <div className="relative">
+                        <input type="text" className="input py-1.5 pr-8 text-sm w-full" placeholder="Enter value..." />
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-leg-slate-400">{item.unit}</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Evidence & Notes */}
+                <div className="flex items-center justify-between border-t border-leg-slate-100 pt-3 mt-2">
+                  <div className="flex items-center gap-2">
+                    <button className="p-2 text-leg-slate-400 hover:text-leg-teal hover:bg-leg-teal/10 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-semibold">
+                      <Camera className="w-4 h-4" /> Photo
+                    </button>
+                    <button className="p-2 text-leg-slate-400 hover:text-leg-teal hover:bg-leg-teal/10 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-semibold">
+                      <Mic className="w-4 h-4" /> Audio Note
+                    </button>
+                  </div>
+                  <button className="p-2 text-leg-slate-400 hover:text-leg-navy hover:bg-leg-slate-100 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-semibold">
+                    <MessageSquare className="w-4 h-4" /> Add Note
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* RIGHT: Summary / Progress */}
+        <div className="w-80 shrink-0 bg-white border-l border-leg-slate-200 overflow-y-auto scrollbar-thin p-5 flex flex-col z-10 hidden lg:flex">
+          <h3 className="text-sm font-bold text-leg-navy mb-4">Inspection Progress</h3>
+          
+          <div className="mb-6">
+            <div className="flex justify-between items-end mb-2">
+              <span className="text-3xl font-extrabold text-leg-teal">0%</span>
+              <span className="text-xs font-bold text-leg-slate-500 mb-1">0 of 27 Items</span>
+            </div>
+            <div className="w-full h-2 bg-leg-slate-100 rounded-full overflow-hidden">
+              <div className="w-0 h-full bg-leg-teal rounded-full" />
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <div className="bg-leg-slate-50 p-3 rounded-xl border border-leg-slate-200">
+              <span className="text-xs font-bold text-leg-slate-500 uppercase tracking-wider block mb-1">Findings Summary</span>
+              <div className="flex justify-between items-center text-sm">
+                <span className="text-leg-danger font-semibold">0 Critical</span>
+                <span className="text-leg-warning font-semibold">0 Obs</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-8 flex-1">
+            <h4 className="text-xs font-bold text-leg-slate-500 uppercase tracking-wider mb-3">Required Actions</h4>
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex gap-3 text-amber-700">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <p className="text-xs font-medium">Please complete all 27 required checklist items before submitting.</p>
+            </div>
+          </div>
+
+          {/* Sign & Certify CTA */}
+          <div className="mt-5">
+            {isSigned ? (
+              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-2 text-emerald-700">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <div>
+                  <p className="text-xs font-bold">Report Certified</p>
+                  <p className="text-[11px]">Both signatures captured.</p>
+                </div>
+              </div>
+            ) : (
+              <button
+                onClick={() => setShowSignatureModal(true)}
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-leg-navy text-white font-bold rounded-xl text-sm hover:bg-leg-navy/90 transition shadow-sm"
+              >
+                <PenLine className="w-4 h-4" /> Digital Signatures
+              </button>
+            )}
+          </div>
+
+        </div>
       </div>
+
+      {/* Signature Modal */}
+      <SignatureModal
+        isOpen={showSignatureModal}
+        onClose={() => setShowSignatureModal(false)}
+        onSave={handleSignSave}
+        inspectionNumber="INS-2026-00452"
+        rideName="Tower Crane TC-204"
+      />
     </div>
   );
 };

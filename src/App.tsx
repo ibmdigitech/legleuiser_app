@@ -58,6 +58,8 @@ const AppRoutes: React.FC = () => {
         if (role === 'engineer') return <EngineerDashboard />;
         if (role === 'client') return <ClientDashboard />;
         return <AdminDashboard />;
+      case '/jobs': return <WorkOrdersView />; // Reusing WorkOrdersView for Jobs
+      case '/schedule': return <MaintenanceView />; // Reusing MaintenanceView for Schedule
       case '/inspections': return <InspectionsView />;
       case '/findings': return <FindingsView />;
       case '/work-orders': return <WorkOrdersView />;

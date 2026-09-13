@@ -78,11 +78,21 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { user } = useAuth();
 
+  const OFFLINE_QUEUE_KEY = 'leg_inspect_offline_queue';
+
   const [activeView, setActiveView] = useState<string>('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [darkMode, setDarkMode] = useState(true);
-  const [isOfflineMode, setIsOfflineMode] = useState(false);
-  const [offlineQueueCount, _setOfflineQueueCount] = useState(0);
+  const [isOfflineMode, setIsOfflineMode] = useState(() => {
+    return localStorage.getItem('leg_inspect_offline') === 'true';
+  });
+  const [offlineQueue, setOfflineQueue] = useState<Array<{ id: string; type: string; payload: unknown; timestamp: string }>>(() => {
+    try {
+      const stored = localStorage.getItem(OFFLINE_QUEUE_KEY);
+      return stored ? JSON.parse(stored) : [];
+    } catch { return []; }
+  });
+  const offlineQueueCount = offlineQueue.length;
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [notification, setNotification] = useState<string | null>(null);
   const [showCreateWorkOrderModal, setShowCreateWorkOrderModal] = useState(false);
@@ -135,6 +145,27 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const setRole = (_newRole: string) => {
     // Role is managed by AuthContext, this is a compatibility shim
+  };
+
+  // Persist offline mode toggle
+  const handleSetOfflineMode = (val: boolean) => {
+    setIsOfflineMode(val);
+    localStorage.setItem('leg_inspect_offline', String(val));
+    if (val) {
+      setNotification('Offline mode enabled — pending inspections will be saved locally.');
+    } else {
+      setNotification('Back online — you can sync your queue now.');
+    }
+  };
+
+  // Add to offline queue when in offline mode
+  const addToOfflineQueue = (type: string, payload: unknown) => {
+    const item = { id: `q-${Date.now()}`, type, payload, timestamp: new Date().toISOString() };
+    setOfflineQueue(prev => {
+      const updated = [...prev, item];
+      localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(updated));
+      return updated;
+    });
   };
 
   useEffect(() => {
@@ -361,8 +392,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const triggerSyncOfflineQueue = () => {
-    setNotification('Sync triggered');
+    if (offlineQueue.length === 0) {
+      setNotification('No pending items in offline queue.');
+      return;
+    }
+    const count = offlineQueue.length;
+    setNotification(`Syncing ${count} offline item(s)...`);
+    // Simulate sync delay
+    setTimeout(() => {
+      setOfflineQueue([]);
+      localStorage.removeItem(OFFLINE_QUEUE_KEY);
+      setNotification(`✓ Sync complete — ${count} inspection(s) uploaded successfully!`);
+    }, 1500);
   };
+
+  // expose addToOfflineQueue for downstream use if needed
+  void addToOfflineQueue;
 
   return (
     <AppContext.Provider
@@ -375,7 +420,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         selectedRide, setSelectedRide,
         selectedInspection, setSelectedInspection,
         darkMode, setDarkMode,
-        isOfflineMode, setIsOfflineMode,
+        isOfflineMode, setIsOfflineMode: handleSetOfflineMode,
         offlineQueueCount,
         globalSearchOpen, setGlobalSearchOpen,
         notification, setNotification,
